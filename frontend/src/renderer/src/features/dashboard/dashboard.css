@@ -1,0 +1,82 @@
+/* The full-window screen. Grid lets us place hero, card, and week row precisely. */
+.dashboard {
+  height: 100%;                              /* fill the window */
+  display: grid;                             /* use CSS grid for the layout */
+  grid-template-columns: 1fr 320px;          /* left area flexible, right card fixed 320px */
+  grid-template-rows: 1fr auto;              /* top area grows, week row is as tall as needed */
+  gap: 24px;                                 /* space between grid areas */
+  padding: 32px;                             /* space around the edges */
+  transition: background 0.6s;               /* NOTE: gradients don't animate in CSS; this is harmless, we'll add a crossfade later */
+}
+
+/* Hero text block, vertically centered in the top-left area. */
+.hero { display: flex; flex-direction: column; justify-content: center; gap: 16px; max-width: 560px; }
+
+/* The small pill label above the title. */
+.hero-tag { align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.15); font-size: 13px; }
+
+/* The big headline. clamp(min, preferred, max) scales text with window width. */
+.hero-title { font-size: clamp(32px, 5vw, 64px); font-weight: 500; line-height: 1.1; }
+
+/* The paragraph under the headline; slightly transparent for hierarchy. */
+.hero-summary { font-size: 16px; line-height: 1.5; opacity: 0.85; }
+
+/* The "glass" look: translucent white + blur of whatever is behind + soft border. */
+.glass {
+  background: rgba(255, 255, 255, 0.15);     /* see-through white */
+  backdrop-filter: blur(16px);               /* blurs the background behind the card */
+  border: 1px solid rgba(255, 255, 255, 0.25); /* thin light edge */
+  border-radius: 20px;                       /* rounded corners */
+}
+
+/* The main location card sits in the top-right grid cell. */
+.main-card { padding: 24px; align-self: start; display: flex; flex-direction: column; gap: 12px; }
+.card-location { font-size: 16px; }                         /* "📍 Ashta, IN" */
+.card-temp { font-size: 64px; font-weight: 300; }          /* the big temperature */
+.card-stats { display: flex; gap: 16px; font-size: 14px; opacity: 0.9; } /* wind + humidity in a row */
+
+/* The weekday row spans both columns at the bottom. */
+.week { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+
+/* Each day button: no default button look, stacked content, centered. */
+.day {
+  flex: 1;                                   /* all days share the width equally */
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 8px;
+  background: transparent; border: 1px solid transparent; border-radius: 16px;
+  color: inherit; font: inherit; cursor: pointer; /* use the page text color and font, show a hand cursor */
+  opacity: 0.7;                              /* inactive days are dimmer */
+  transition: all 0.2s;                      /* smooth hover and select changes */
+}
+.day:hover { opacity: 1; background: rgba(255,255,255,0.1); } /* highlight on hover */
+
+/* The selected day looks like a glass pill. */
+.day.active { opacity: 1; background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.35); font-weight: 600; }
+
+.day-temp { font-size: 22px; }   /* the day's high temperature */
+.day-icon { font-size: 20px; }   /* the condition emoji */
+.day-name { font-size: 14px; }   /* "Friday" */
+
+
+
+/* Holds the curve and the weekday row; stacked vertically, spans both grid columns. */
+.bottom { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+
+/* The curve area: full width, fixed height, "relative" so the dot can be positioned inside it. */
+.curve { position: relative; width: 100%; height: 120px; }
+
+/* The SVG fills the area; overflow visible stops the line's glow from being clipped. */
+.curve-svg { width: 100%; height: 100%; overflow: visible; }
+
+/* The line: no fill, soft white stroke, rounded ends. */
+.curve-line { fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 2.5; stroke-linecap: round; }
+
+/* The glowing dot, centered on its left/top coordinates, sliding smoothly. */
+.curve-dot {
+  position: absolute;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 12px 4px rgba(255, 255, 255, 0.6);
+  transform: translate(-50%, -50%);
+  transition: left 0.4s ease, top 0.4s ease;
+}
