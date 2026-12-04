@@ -1,0 +1,52 @@
+/* Vertical stack of cards, meant for the right-hand side. */
+.city-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 220px;
+}
+
+/* One card: a gradient background (set inline) with a glass-style border. */
+.city-card {
+  all: unset;            /* remove default button styling */
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 14px 16px;
+  border-radius: 18px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(12px);
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.city-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Highlight for the city currently shown on the dashboard. */
+.city-card--active {
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+.city-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+}
+
+.city-card__temp {
+  font-size: 36px;
+  font-weight: 300;
+  margin-top: 4px;
+}
+
+.city-card__range {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.city-list__message {
+  color: #fff;
+  opacity: 0.8;
+}
