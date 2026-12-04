@@ -1,5 +1,5 @@
-import type { WeatherResponse } from './types'
-import { mockWeather } from './mockWeather'
+import type { WeatherResponse, CitySummary } from './types'
+import { mockWeather, getMockSummary } from './mockWeather'
 
 // One switch to flip between fake data and your partner's real backend.
 const USE_MOCK = true
@@ -30,4 +30,38 @@ export async function fetchWeather(
 
   // Parse the JSON body and tell TypeScript it matches our contract.
   return (await response.json()) as WeatherResponse
+}
+
+
+// The minimum we must tell the backend about each saved city.
+// The backend needs lat/lon to look up weather; id lets us match answers to cards.
+export interface CityRef {
+  id: string   // same id as in the locations store
+  name: string // shown on the card
+  lat: number
+  lon: number
+}
+
+// Fetch the short summaries for all saved cities in ONE request.
+// Returns one CitySummary per city, in the same order we asked.
+export async function fetchSummary(cities: CityRef[]): Promise<CitySummary[]> {
+  if (USE_MOCK) {
+    // Mock mode: the fake data only needs the ids.
+    return getMockSummary(cities.map((c) => c.id))
+  }
+
+  // Real request: POST because we send a list of cities in the body.
+  const response = await fetch(`${BASE_URL}/weather/summary`, {
+    method: 'POST', // we are sending data, not just asking for it
+    headers: { 'Content-Type': 'application/json' }, // tells the server the body is JSON
+    body: JSON.stringify({ cities }) // turn our list into JSON text
+  })
+
+  // Same error handling as fetchWeather: HTTP errors become exceptions.
+  if (!response.ok) {
+    throw new Error(`Summary request failed: ${response.status}`)
+  }
+
+  // Parse the JSON and tell TypeScript it matches our contract.
+  return (await response.json()) as CitySummary[]
 }

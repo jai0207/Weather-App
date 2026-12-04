@@ -1,5 +1,5 @@
 // Import ONLY the type. "import type" is erased at build time and never ends up in the app.
-import type { WeatherResponse } from './types'
+import type { WeatherResponse, CitySummary } from './types'
 
 // ": WeatherResponse" makes TypeScript check this object against the contract.
 // If a field is missing or has the wrong type, you get an error right here.
@@ -49,4 +49,20 @@ export const mockWeather: WeatherResponse = {
   ],
   alerts: [], // an empty list means no active alerts
   meta: { fetchedAt: '2026-12-03T13:55:00+05:30', isStale: false, provider: 'mock' }
+}
+
+// Fake summaries for the saved cities, keyed by city id.
+const mockSummaries: Record<string, CitySummary> = {
+  ashta: { id: 'ashta', name: 'Ashta', temperature: 27, tempMax: 29, tempMin: 14, condition: { code: 'partly_cloudy', label: 'Partly cloudy', isDay: true } },
+  bhopal: { id: 'bhopal', name: 'Bhopal', temperature: 25, tempMax: 28, tempMin: 15, condition: { code: 'clear', label: 'Clear', isDay: true } },
+  indore: { id: 'indore', name: 'Indore', temperature: 23, tempMax: 26, tempMin: 16, condition: { code: 'rain', label: 'Rain', isDay: true } }
+}
+
+// Mock version of the /weather/summary call.
+// It takes the ids of the saved cities and returns one summary per id.
+export async function getMockSummary(ids: string[]): Promise<CitySummary[]> {
+  // Wait 300 ms so loading states behave like a real network call.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  // Keep the order the caller asked for, and skip ids we have no data for.
+  return ids.map((id) => mockSummaries[id]).filter((s): s is CitySummary => Boolean(s))
 }
