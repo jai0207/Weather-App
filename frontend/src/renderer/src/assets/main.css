@@ -1,0 +1,8 @@
+/* Remove default spacing and make sizing predictable everywhere. */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* Make the page and our root container fill the whole window. */
+html, body, #root { height: 100%; }
+
+/* A clean modern font and white text, since our backgrounds are dark and colorful. */
+body { font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
