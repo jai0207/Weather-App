@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'         // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
-import { useLocations } from '../../state/locations'       // saved cities + active city
+import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
-import citiesRaw from '../../assets/cities.json'           // the ~34,000 world cities from step 2
+import citiesRaw from '../../assets/cities.json'           // the ~34,000 world cities
 import dayTexture from '../../assets/earth/blue-marble.jpg' // satellite photo of Earth
 import bumpTexture from '../../assets/earth/topology.png'   // height map: makes mountains look raised
 import skyTexture from '../../assets/earth/night-sky.png'   // star field behind the globe
@@ -81,9 +81,10 @@ function EarthGlobe(): React.JSX.Element {
   const globeRef = useRef<GlobeInstance | null>(null)       // the globe object, shared between effects
 
   const [zoomLevel, setZoomLevel] = useState<'far' | 'near'>('far') // changes only when the threshold is crossed
-  const [picked, setPicked] = useState<WorldCity | null>(null)      // the city the user clicked on the globe
+  const [picked, setPicked] = useState<WorldCity | null>(null)      // the city the user clicked (drives the Save chip)
 
-  const { savedCities, activeCityId, setActiveCity } = useLocations() // saved cities + selection
+  // Saved cities, which one is active, and the actions that change them.
+  const { savedCities, activeCityId, setActiveCity, addCity, setPreviewCity } = useLocations()
 
   // EFFECT 1: runs once. Creates the globe, the dots layer and the click handler.
   useEffect(() => {
@@ -106,8 +107,19 @@ function EarthGlobe(): React.JSX.Element {
       .particleAltitude(0.002)          // just above the surface
       .particlesSize(0.2)               // small dots
       .particlesColor(() => '#a9c8ee')  // soft blue-grey, less glaring
-      // Clicking empty globe surface: find the nearest city and remember it.
-      .onGlobeClick(({ lat, lng }) => setPicked(nearestCity(lat, lng)))
+      // Clicking the globe: find the nearest city, show its chip, and preview its weather.
+      .onGlobeClick(({ lat, lng }) => {
+        const city = nearestCity(lat, lng)   // the closest city to the click
+        setPicked(city)                      // local: shows the Save chip
+        setPreviewCity({ name: city.name, country: city.country, lat: city.lat, lon: city.lng }) // global: the weather follows it
+      })
+      // Let clicks pass through the dots and the plain name labels, so they reach the globe underneath.
+      .pointerEventsFilter((obj, data) => {
+        const type = (obj as unknown as { __globeObjType?: string }).__globeObjType // what kind of layer this is
+        if (type === 'particles') return false                                      // the city dots: ignore
+        if (type === 'label') return Boolean((data as LabelItem | undefined)?.id)   // only saved-city labels stay clickable
+        return true                                                                 // the globe and the saved pins stay clickable
+      })
 
     globeRef.current = globe            // remember it for the other effects
 
@@ -135,7 +147,7 @@ function EarthGlobe(): React.JSX.Element {
       container.innerHTML = ''
       globeRef.current = null
     }
-  }, []) // empty list = create the globe only once
+  }, [setPreviewCity]) // the store action never changes, so this still runs only once
 
   // EFFECT 2: dots, saved-city pins, labels and ripples. Re-runs when cities, selection, zoom or the clicked city change.
   useEffect(() => {
@@ -203,6 +215,7 @@ function EarthGlobe(): React.JSX.Element {
       .ringPropagationSpeed(1.2)
       .ringRepeatPeriod(1600)
       // Clicking a saved pin or label selects it and clears the clicked-city highlight.
+      // setActiveCity also clears the weather preview in the store.
       .onPointClick((d) => {
         setPicked(null)
         setActiveCity((d as CityRef).id)
@@ -233,21 +246,64 @@ function EarthGlobe(): React.JSX.Element {
     globe.pointOfView({ lat: picked.lat, lng: picked.lng, altitude: 0.5 }, 1000)
   }, [picked])
 
+  // If the clicked city is already saved (same name), remember that saved city.
+  const savedMatch = picked
+    ? savedCities.find((c) => c.name.toLowerCase() === picked.name.toLowerCase())
+    : undefined
+
+  // Runs when the user presses Save (or Open) on the chip.
+  const handleSave = (): void => {
+    if (!picked) return                                   // nothing is picked, so nothing to do
+    if (savedMatch) {
+      setActiveCity(savedMatch.id)                        // already saved: just select it
+    } else {
+      // Build a unique id from the city's name, country and position.
+      const id = `${picked.name}-${picked.country}-${picked.lat}-${picked.lng}`
+        .toLowerCase()
+        .replace(/\s+/g, '-')                             // spaces become dashes
+           addCity({ id, name: picked.name, country: picked.country, lat: picked.lat, lon: picked.lng }) // the store calls longitude "lon"
+      setActiveCity(id)                                   // and make it the active city
+    }
+    setPicked(null)                                       // close the chip
+  }
+
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
-      {/* A small chip at the bottom showing the city that was clicked. */}
+      {/* The chip at the bottom: shows the clicked city with Save / Open and a close button. */}
       {picked && (
         <div
           style={{
-            position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-            padding: '8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
+            position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 10,
+            display: 'flex', alignItems: 'center', gap: 12,           // text and buttons in one row
+            padding: '8px 10px 8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
             background: 'rgba(10, 20, 40, 0.55)', backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255, 255, 255, 0.18)', pointerEvents: 'none'
+            border: '1px solid rgba(255, 255, 255, 0.18)'
           }}
         >
-          {picked.name}, {picked.country} · {picked.population.toLocaleString('en-US')} people
+          <span>
+            {picked.name}, {picked.country} · {picked.population.toLocaleString('en-US')} people
+          </span>
+          <button
+            onClick={handleSave}
+            style={{
+              padding: '6px 14px', borderRadius: 999, border: 'none', cursor: 'pointer',
+              background: '#ffffff', color: '#0a1428', fontWeight: 600, fontSize: 13
+            }}
+          >
+            {savedMatch ? 'Open' : 'Save'}
+          </button>
+          <button
+            onClick={() => {
+              setPicked(null)        // close the chip
+              setPreviewCity(null)   // and go back to the saved city's weather
+            }}
+            aria-label="Close"
+            style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 18, padding: '0 6px' }}
+          >
+            ×
+          </button>
         </div>
       )}
     </div>

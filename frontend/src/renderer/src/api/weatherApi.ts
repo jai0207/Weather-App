@@ -1,5 +1,5 @@
 import type { WeatherResponse, CitySummary } from './types'
-import { mockWeather, getMockSummary } from './mockWeather'
+import { mockWeather, getMockSummary, getMockWeatherFor } from './mockWeather'
 
 // One switch to flip between fake data and your partner's real backend.
 const USE_MOCK = true
@@ -10,14 +10,17 @@ const BASE_URL = 'http://localhost:3000'
 // "async" means this function returns a Promise (a value that arrives later).
 // "Promise<WeatherResponse>" tells TypeScript what the value will be when it arrives.
 export async function fetchWeather(
-  lat: number,                          // latitude of the place
-  lon: number,                          // longitude of the place
-  units: 'metric' | 'imperial' = 'metric' // default is metric if not given
+  lat: number,                                  // latitude of the place
+  lon: number,                                  // longitude of the place
+  units: 'metric' | 'imperial' = 'metric',      // default is metric if not given
+  name?: string,                                // city name, only used by the mock
+  country?: string                              // country code, only used by the mock
 ): Promise<WeatherResponse> {
   if (USE_MOCK) {
     // Wait 400 ms to imitate a real network delay, so we can test loading states later.
     await new Promise((resolve) => setTimeout(resolve, 400))
-    return mockWeather // send back the fake data
+    // Fake data, but shaped for THIS city so the screen visibly changes.
+    return getMockWeatherFor(name ?? mockWeather.location.name, lat, lon, country)
   }
 
   // Real request. "await" pauses here until the server answers.
@@ -31,7 +34,6 @@ export async function fetchWeather(
   // Parse the JSON body and tell TypeScript it matches our contract.
   return (await response.json()) as WeatherResponse
 }
-
 
 // The minimum we must tell the backend about each saved city.
 // The backend needs lat/lon to look up weather; id lets us match answers to cards.

@@ -1,4 +1,4 @@
-// Import ONLY the type. "import type" is erased at build time and never ends up in the app.
+// Import ONLY the types. "import type" is erased at build time and never ends up in the app.
 import type { WeatherResponse, CitySummary } from './types'
 
 // ": WeatherResponse" makes TypeScript check this object against the contract.
@@ -49,6 +49,34 @@ export const mockWeather: WeatherResponse = {
   ],
   alerts: [], // an empty list means no active alerts
   meta: { fetchedAt: '2026-12-03T13:55:00+05:30', isStale: false, provider: 'mock' }
+}
+
+// Fake "weather for any city": reuses the Ashta data, but with the requested
+// name, country and position, and a small temperature shift so you can SEE it change.
+export function getMockWeatherFor(
+  name: string,     // city name to show
+  lat: number,      // latitude of the city
+  lon: number,      // longitude of the city
+  country?: string  // country code; falls back to the Ashta one if not given
+): WeatherResponse {
+  const offset = (name.length % 7) - 3 // a fake but stable shift between -3 and +3 degrees
+  return {
+    ...mockWeather, // start from the Ashta data
+    // Swap in the requested city details.
+    location: { ...mockWeather.location, name, lat, lon, country: country ?? mockWeather.location.country },
+    // Shift today's temperatures.
+    current: {
+      ...mockWeather.current,
+      temperature: mockWeather.current.temperature + offset,
+      feelsLike: mockWeather.current.feelsLike + offset
+    },
+    // Shift every forecast day too.
+    daily: mockWeather.daily.map((d) => ({
+      ...d,
+      tempMax: d.tempMax + offset,
+      tempMin: d.tempMin + offset
+    }))
+  }
 }
 
 // Fake summaries for the saved cities, keyed by city id.
