@@ -24,6 +24,7 @@
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
     "electron-updater": "^6.8.9",
+    "globe.gl": "^2.46.2",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'           // React hooks
 import { fetchWeather } from './api/weatherApi'       // our API client
 import type { WeatherResponse } from './api/types'    // contract type
-import Dashboard from './features/dashboard/Dashboard' // the screen we just built
+//import Dashboard from './features/dashboard/Dashboard' // the screen we just built
 import { useLocations } from './state/locations'      // saved cities + which one is active
 import { useWeatherUi } from './state/weatherUi'      // lets us reset the selected day
+import EarthGlobe from './features/globe/EarthGlobe'  // the 3D Earth
 
 function App(): React.JSX.Element {
   // Holds the weather data; null until it arrives.
@@ -40,7 +41,12 @@ function App(): React.JSX.Element {
   if (!weather) return <p style={{ padding: 24 }}>Loading…</p>
 
   // Once data exists, hand it to the dashboard.
-  return <Dashboard weather={weather} />
+  // TEMPORARY: show the globe so we can check it works. We'll add a proper switch later.
+  return (
+    <div style={{ height: '100%' }}>
+      <EarthGlobe />
+    </div>
+  )
 }
 
 export default App
