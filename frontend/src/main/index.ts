@@ -11,7 +11,6 @@ const mainWindow = new BrowserWindow({
     minWidth: 900,    // stops the window being shrunk until the layout breaks
     minHeight: 650,   // same, for height
     show: false,
-    show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
