@@ -42,3 +42,4 @@ export function CityList() {
     </div>
   )
 }
+export default CityList

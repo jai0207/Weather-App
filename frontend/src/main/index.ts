@@ -5,9 +5,12 @@ import icon from '../../resources/icon.png?asset'
 
 function createWindow(): void {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+const mainWindow = new BrowserWindow({
+    width: 1200,      // comfortable default width
+    height: 800,      // tall enough for the cards, curve and weekday row
+    minWidth: 900,    // stops the window being shrunk until the layout breaks
+    minHeight: 650,   // same, for height
+    show: false,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),

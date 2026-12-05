@@ -3,7 +3,7 @@
   height: 100%;                              /* fill the window */
   display: grid;                             /* use CSS grid for the layout */
   grid-template-columns: 1fr 320px;          /* left area flexible, right card fixed 320px */
-  grid-template-rows: 1fr auto;              /* top area grows, week row is as tall as needed */
+    grid-template-rows: minmax(0, 1fr) auto;   /* top row may shrink, so the right column can scroll */;              /* top area grows, week row is as tall as needed */
   gap: 24px;                                 /* space between grid areas */
   padding: 32px;                             /* space around the edges */
   transition: background 0.6s;               /* NOTE: gradients don't animate in CSS; this is harmless, we'll add a crossfade later */
@@ -30,11 +30,10 @@
 }
 
 /* The main location card sits in the top-right grid cell. */
-.main-card { padding: 24px; align-self: start; display: flex; flex-direction: column; gap: 12px; }
+.main-card { padding: 18px; align-self: start; display: flex; flex-direction: column; gap: 8px; }
 .card-location { font-size: 16px; }                         /* "📍 Ashta, IN" */
-.card-temp { font-size: 64px; font-weight: 300; }          /* the big temperature */
-.card-stats { display: flex; gap: 16px; font-size: 14px; opacity: 0.9; } /* wind + humidity in a row */
-
+.card-temp { font-size: 40px; font-weight: 300; }
+.card-stats { display: flex; gap: 12px; font-size: 13px; opacity: 0.9; }
 /* The weekday row spans both columns at the bottom. */
 .week { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
 
@@ -63,7 +62,7 @@
 .bottom { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
 
 /* The curve area: full width, fixed height, "relative" so the dot can be positioned inside it. */
-.curve { position: relative; width: 100%; height: 120px; }
+.curve { position: relative; width: 100%; height: 90px; }
 
 /* The SVG fills the area; overflow visible stops the line's glow from being clipped. */
 .curve-svg { width: 100%; height: 100%; overflow: visible; }
@@ -80,3 +79,15 @@
   transform: translate(-50%, -50%);
   transition: left 0.4s ease, top 0.4s ease;
 }
+/* Right column: the main card on top, the saved-city cards stacked underneath. */
+/* Right column: the main card on top, the city cards below. */
+.side {
+  display: flex; flex-direction: column; gap: 12px;  /* stack with space between */
+  align-self: stretch;                               /* take the full height of the top row */
+  width: 100%;                                       /* fill the 320px grid column */
+  min-height: 0;                                     /* lets it shrink inside the grid */
+  overflow-y: auto;
+    padding-bottom: 4px;   /* stops the last card's border being cut off */                                  /* scroll inside when cards don't fit */
+}
+/* Hide the scrollbar track so it doesn't look clunky on the glass design. */
+.side::-webkit-scrollbar { width: 0; }
