@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'         // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
@@ -45,7 +46,10 @@ const bigCities = pickSpread(worldCities.filter((c) => c.population >= 1_000_000
 // Cities that get a DOT when zoomed out: 500,000+ people.
 const mediumCities = worldCities.filter((c) => c.population >= 500_000)
 
-// Finds the city closest to a point. 34,000 comparisons is instant for a computer.
+// Cities that get a DOT when zoomed in: 100,000+ people (far fewer than all 34,000, so it stays smooth).
+const denseCities = worldCities.filter((c) => c.population >= 100_000)
+
+// Finds the city closest to a point. Uses ALL cities, so every town stays clickable.
 function nearestCity(lat: number, lng: number): WorldCity {
   let best = worldCities[0]                                 // best match so far
   let bestDist = Infinity                                   // its distance (starts "infinitely far")
@@ -121,6 +125,9 @@ function EarthGlobe(): React.JSX.Element {
         return true                                                                 // the globe and the saved pins stay clickable
       })
 
+    // Cap the render resolution: very sharp screens would otherwise draw 4x the pixels for little gain.
+    globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+
     globeRef.current = globe            // remember it for the other effects
 
     const controls = globe.controls()   // mouse drag / zoom controls
@@ -187,7 +194,7 @@ function EarthGlobe(): React.JSX.Element {
     ]
 
     globe
-      .particlesData([near ? worldCities : mediumCities])               // zoomed in = all cities, zoomed out = bigger ones
+      .particlesData([near ? denseCities : mediumCities])               // zoomed in = 100k+ cities, zoomed out = 500k+
       // Pins for saved cities only (a handful, so each can be clicked).
       .pointsData(savedCities)
       .pointLat((d) => (d as CityRef).lat)
@@ -204,7 +211,7 @@ function EarthGlobe(): React.JSX.Element {
       .labelSize((d) => (d as LabelItem).size)
       .labelColor((d) => (d as LabelItem).color)
       .labelDotRadius(0)                                                // the pin or dot already marks the spot
-      .labelResolution(3)                                               // sharper text
+      .labelResolution(2)                                               // lighter text rendering (was 3)
       .labelAltitude(0.012)                                             // sit just above the surface
       // Ripples.
       .ringsData(rings)
@@ -261,7 +268,7 @@ function EarthGlobe(): React.JSX.Element {
       const id = `${picked.name}-${picked.country}-${picked.lat}-${picked.lng}`
         .toLowerCase()
         .replace(/\s+/g, '-')                             // spaces become dashes
-           addCity({ id, name: picked.name, country: picked.country, lat: picked.lat, lon: picked.lng }) // the store calls longitude "lon"
+      addCity({ id, name: picked.name, country: picked.country, lat: picked.lat, lon: picked.lng }) // the store calls longitude "lon"
       setActiveCity(id)                                   // and make it the active city
     }
     setPicked(null)                                       // close the chip
@@ -278,7 +285,7 @@ function EarthGlobe(): React.JSX.Element {
             position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 10,
             display: 'flex', alignItems: 'center', gap: 12,           // text and buttons in one row
             padding: '8px 10px 8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
-            background: 'rgba(10, 20, 40, 0.55)', backdropFilter: 'blur(16px)',
+            background: 'rgba(10, 20, 40, 0.75)',                     // more solid instead of a heavy blur
             border: '1px solid rgba(255, 255, 255, 0.18)'
           }}
         >
