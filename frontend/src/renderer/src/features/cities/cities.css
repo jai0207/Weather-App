@@ -50,3 +50,5 @@
   color: #fff;
   opacity: 0.8;
 }
+/* Cards keep their natural height; the column scrolls instead of squashing them. */
+.city-card { flex-shrink: 0; }
