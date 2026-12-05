@@ -32,7 +32,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
         <aside className="panel glass-dark panel-left">
           <div className="panel-location">📍 {weather.location.name}, {weather.location.country}</div>
           <div className="panel-temp">
-            {weather.current.temperature}°{unit}
+                     {isToday ? weather.current.temperature : day.tempMax}°{unit}
           </div>
           <div className="panel-headline">
             {icon} {isToday ? weather.current.headline : day.headline}
