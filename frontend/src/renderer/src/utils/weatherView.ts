@@ -1,4 +1,5 @@
 import type { HourlyForecast, WeatherResponse } from '../api/types' // the contract types
+import { countryName } from './country'                              // "IN" -> "India"
 
 // Rounds to a whole number: 22.5 -> 23 (the real data is untouched, only the display is rounded).
 export const whole = (n: number): number => Math.round(n)
@@ -23,9 +24,8 @@ export function nextHours(weather: WeatherResponse): HourlyForecast[] {
   return (upcoming.length > 0 ? upcoming : weather.hourly).slice(0, 6) // fall back to the start of the list
 }
 
-// Builds "Ashta, IN"; with no country just the name; with no name at all, the coordinates.
+// Builds "Shanghai, China"; with no country just the name; with no name at all, the coordinates.
 export function placeLabel(location: WeatherResponse['location']): string {
-  const place = [location.name, location.country].filter(Boolean).join(', ')
+  const place = [location.name, countryName(location.country)].filter(Boolean).join(', ')
   return place || `${location.lat}, ${location.lon}`
 }
-

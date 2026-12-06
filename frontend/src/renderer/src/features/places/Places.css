@@ -1,0 +1,41 @@
+/* The whole screen. Everything inside is pinned with absolute positions or flex. */
+.places {
+  position: relative; height: 100%; overflow: hidden; color: #fff;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 28px;
+  padding: 40px 48px;
+}
+
+/* The weather glow sits at the back; the content above it is lifted by z-index. */
+.places .weather-tint {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  transition: box-shadow 0.8s ease, background-color 0.8s ease;
+}
+
+/* A dark gradient that rises from the bottom edge, so the text always has contrast. */
+.places-shade {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 55%);
+}
+
+/* The huge faded name. clamp(min, preferred, max) scales it with the window width. */
+.places-bigname {
+  position: absolute; left: 0; right: 0; top: 14%; z-index: 1; pointer-events: none;
+  text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden;
+  font-size: clamp(64px, 12vw, 200px); font-weight: 600; letter-spacing: 0.08em; line-height: 1;
+  color: rgba(255, 255, 255, 0.22);            /* see-through white, so the scene shows through the letters */
+}
+
+/* The small text block, lifted above the shade. */
+.places-info { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.places-country { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
+.places-condition { font-size: 28px; font-weight: 500; }
+.places-summary { font-size: 15px; line-height: 1.6; opacity: 0.9; }
+
+/* The row of four stats. */
+.places-stats {
+  position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 48px;
+  padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.3);
+}
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.stat-label { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+.stat-value { font-size: 22px; font-weight: 500; }

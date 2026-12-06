@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react' // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
+import { countryName } from '../../utils/country'          // "IN" -> "India"
 import citiesRaw from '../../assets/cities.json'           // the ~34,000 world cities
 import dayTexture from '../../assets/earth/blue-marble.jpg' // satellite photo of Earth
 import bumpTexture from '../../assets/earth/topology.png'   // height map: makes mountains look raised
@@ -9,7 +10,7 @@ import skyTexture from '../../assets/earth/night-sky.png'   // star field behind
 
 // ---------- world city data (built once, when the file loads) ----------
 
-type CityRecord = [string, string, number, number, number]  // [name, country, lat, lng, population]
+type CityRecord = [string, string, number, number, number, string?] // [name, country, lat, lng, population, state]
 
 interface WorldCity {
   name: string
@@ -185,7 +186,7 @@ function EarthGlobe(): React.JSX.Element {
     }
   }, [setPreviewCity]) // the store action never changes, so this still runs only once
 
-  // EFFECT 2: the saved-city pins. Small, static, no labels, no animation.
+  // EFFECT 2: the saved-city pins. Small, flat, no labels, no animation.
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return // the globe isn't ready yet
@@ -196,7 +197,7 @@ function EarthGlobe(): React.JSX.Element {
       .pointsData(savedCities)                                          // one small pin per saved city
       .pointLat((d) => (d as CityRef).lat)
       .pointLng((d) => (d as CityRef).lon)
-      .pointAltitude(0.002)
+      .pointAltitude(0.002)                                             // almost flat on the surface, so no tall tubes
       .pointRadius((d) => (isActive(d) ? 0.07 : 0.05))                  // the active pin is a bit bigger
       .pointColor((d) => (isActive(d) ? '#ffffff' : '#ffd36b'))         // active = white, others = gold
       .pointLabel((d) => `<b>${(d as CityRef).name}</b>`)               // name appears only on hover
@@ -212,7 +213,7 @@ function EarthGlobe(): React.JSX.Element {
     const active = savedCities.find((c) => c.id === activeCityId)       // the active saved city, if any
 
     const labels: LabelItem[] = []
-        if (near) {
+    if (near) {
       const savedNames = new Set(savedCities.map((c) => c.name.toLowerCase())) // names that already have a pin
       for (const c of bigCities) {                                      // big, well-spread cities get a name when zoomed in
         if (savedNames.has(c.name.toLowerCase())) continue              // a saved city already has its pin, so no label on top of it
@@ -253,7 +254,7 @@ function EarthGlobe(): React.JSX.Element {
     setPulse({ lat: active.lat, lng: active.lon })                      // play the ripple once
   }, [activeCityId]) // only when the selection changes. savedCities is read but is not a trigger, on purpose
 
-  // EFFECT 5: fly to the previewed city (globe click or drawer search result).
+  // EFFECT 5: fly to the previewed city (globe click or search result).
   useEffect(() => {
     const globe = globeRef.current
     if (!globe || !previewCity) return
@@ -272,6 +273,15 @@ function EarthGlobe(): React.JSX.Element {
     return () => clearTimeout(timer)                                    // a new pulse cancels the old timer
   }, [pulse])
 
+  // Pressing Escape anywhere closes the Save chip and returns to the saved city.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setPreviewCity(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)           // remove the listener when the component goes away
+  }, [setPreviewCity])
+
   // If the previewed city is already saved (same name), remember that saved city.
   const savedMatch = picked
     ? savedCities.find((c) => c.name.toLowerCase() === picked.name.toLowerCase())
@@ -283,7 +293,7 @@ function EarthGlobe(): React.JSX.Element {
     if (savedMatch) {
       setActiveCity(savedMatch.id)                        // already saved: just select it
     } else {
-      // Build a unique id from the city's name, country and position (same recipe as the drawer).
+      // Build a unique id from the city's name, country and position (same recipe as the search bar).
       const id = `${picked.name}-${picked.country}-${picked.lat}-${picked.lng}`
         .toLowerCase()
         .replace(/\s+/g, '-')                             // spaces become dashes
@@ -308,7 +318,7 @@ function EarthGlobe(): React.JSX.Element {
           }}
         >
           <span>
-            {picked.name}, {picked.country}
+            {[picked.name, countryName(picked.country)].filter(Boolean).join(', ')}
             {picked.population > 0 ? ` · ${picked.population.toLocaleString('en-US')} people` : ''}
           </span>
           <button
@@ -320,7 +330,7 @@ function EarthGlobe(): React.JSX.Element {
           >
             {savedMatch ? 'Open' : 'Save'}
           </button>
-                   <button
+          <button
             onClick={() => setPreviewCity(null)}                      // close the chip and return to the saved city's weather
             aria-label="Close"
             style={{

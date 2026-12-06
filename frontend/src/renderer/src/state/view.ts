@@ -2,7 +2,7 @@
 import { create } from 'zustand'
 
 // The screens of the app. Adding a new screen later means adding its name here.
-export type View = 'dashboard' | 'globe' | 'settings'
+export type View = 'dashboard' | 'places' | 'globe' | 'settings'
 
 // What the store holds: the current screen and the action that changes it.
 interface ViewState {

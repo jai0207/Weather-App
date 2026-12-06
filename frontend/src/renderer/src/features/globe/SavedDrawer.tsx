@@ -1,5 +1,6 @@
 import { useState } from 'react'                          // React hook
 import { useLocations } from '../../state/locations'      // saved cities + actions
+import { countryName } from '../../utils/country'         // "IN" -> "India"
 import './drawer.css'                                     // styles for the drawer
 
 function SavedDrawer(): React.JSX.Element {
@@ -29,7 +30,7 @@ function SavedDrawer(): React.JSX.Element {
             <div key={c.id} className={c.id === activeCityId ? 'city-row active' : 'city-row'}>
               <button className="city-main" onClick={() => setActiveCity(c.id)}>
                 {c.name}
-                {c.country ? `, ${c.country}` : ''}
+                {c.country ? `, ${countryName(c.country)}` : ''}
               </button>
               {/* The last city can't be removed, so the app always has something to show. */}
               <button

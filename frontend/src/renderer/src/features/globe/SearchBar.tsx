@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'                                // React hooks
 import { useLocations } from '../../state/locations'                     // saved cities + actions
+import { countryName } from '../../utils/country'                        // "IN" -> "India"
 import { makeCityId, searchCities, type SearchHit } from '../../utils/citySearch' // the search helpers
 
 function SearchBar(): React.JSX.Element {
@@ -44,8 +45,8 @@ function SearchBar(): React.JSX.Element {
         <div className="search-results">
           {hits.map((h) => (
             <button key={makeCityId(h)} className="search-row" onClick={() => choose(h)}>
-              {/* "Indore, Madhya Pradesh, IN": the state is left out when we do not know it. */}
-              <span>{[h.name, h.state, h.country].filter(Boolean).join(', ')}</span>
+              {/* "Indore, Madhya Pradesh, India": the state is left out when we do not know it. */}
+              <span>{[h.name, h.state, countryName(h.country)].filter(Boolean).join(', ')}</span>
               <span className="search-pop">{h.population.toLocaleString('en-US')}</span>
             </button>
           ))}

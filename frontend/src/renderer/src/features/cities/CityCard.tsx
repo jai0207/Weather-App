@@ -1,6 +1,7 @@
 import type { SavedCity } from '../../state/locations'   // one saved city
 import { useSettings } from '../../state/settings'       // the chosen units
 import { getTheme } from '../../theme/conditionTheme'    // condition -> gradient + emoji
+import { countryName } from '../../utils/country'        // "IN" -> "India"
 import { convertTemp } from '../../utils/units'          // °C <-> °F
 import { whole } from '../../utils/weatherView'          // rounding helper
 import type { CityCardData } from './useCitySummaries'   // the numbers for the card
@@ -32,7 +33,7 @@ function CityCard({ city, data, loading, isActive, canRemove, onSelect, onRemove
         <div className="city-info">
           <span className="city-name">
             {city.name}
-            {city.country ? `, ${city.country}` : ''}
+            {city.country ? `, ${countryName(city.country)}` : ''}
           </span>
           <span className="city-condition">
             {data ? data.condition.label : loading ? 'Loading…' : 'Unavailable'}
