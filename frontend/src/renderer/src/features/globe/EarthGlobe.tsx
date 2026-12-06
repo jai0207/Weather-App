@@ -320,12 +320,16 @@ function EarthGlobe(): React.JSX.Element {
           >
             {savedMatch ? 'Open' : 'Save'}
           </button>
-          <button
+                   <button
             onClick={() => setPreviewCity(null)}                      // close the chip and return to the saved city's weather
             aria-label="Close"
-            style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 18, padding: '0 6px' }}
+            style={{
+              width: 28, height: 28, borderRadius: '50%', cursor: 'pointer',   // a small round button, easy to click
+              background: 'rgba(255, 255, 255, 0.15)', border: 'none',
+              color: '#fff', fontSize: 16, lineHeight: 1
+            }}
           >
-        
+            ×
           </button>
         </div>
       )}
