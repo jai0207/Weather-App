@@ -7,6 +7,7 @@ import SearchBar from './SearchBar'                      // the search box at th
 import AlertsBell from './AlertsBell'                    // the bell at the top right
 import SavedDrawer from './SavedDrawer'                  // the left drawer with the saved cities
 import './globe.css'                                     // styles for this screen
+import WeatherTint from './WeatherTint'                  // the soft weather glow over the globe
 
 // The weather of the shown city arrives as a prop from App.
 interface GlobeScreenProps {
@@ -54,10 +55,12 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   return (
     <div className="globe-screen">
       {/* Layer 1: the globe fills the whole window, behind everything. */}
-      <div className="globe-layer">
+           <div className="globe-layer">
         <EarthGlobe />
       </div>
 
+      {/* The weather glow: above the globe, below the panels. */}
+      <WeatherTint code={condition.code} isDay={condition.isDay} />
       {/* Layer 2: the panels. Each one is pinned to its own corner in the CSS. */}
       <div className="globe-overlay">
         {/* TOP LEFT: the current weather, with the hourly list underneath. */}

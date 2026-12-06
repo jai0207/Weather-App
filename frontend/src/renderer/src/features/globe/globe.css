@@ -116,3 +116,8 @@
 .alert-headline { font-size: 14px; margin-top: 4px; }
 .alert-desc { font-size: 12px; line-height: 1.5; opacity: 0.8; margin-top: 4px; }
 .alert-meta { font-size: 11px; opacity: 0.6; margin-top: 6px; }
+/* The weather glow. It sits above the globe and never catches mouse clicks. */
+.weather-tint {
+  position: absolute; inset: 0; pointer-events: none;
+  transition: box-shadow 0.8s ease, background-color 0.8s ease;   /* colors fade smoothly when the weather changes */
+}
