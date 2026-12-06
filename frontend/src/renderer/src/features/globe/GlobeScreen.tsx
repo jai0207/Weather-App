@@ -4,6 +4,7 @@ import { getTheme } from '../../theme/conditionTheme'    // condition -> emoji i
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
 import EarthGlobe from './EarthGlobe'                    // the 3D Earth
 import SearchBar from './SearchBar'                      // the search box at the top
+import AlertsBell from './AlertsBell'                    // the bell at the top right
 import SavedDrawer from './SavedDrawer'                  // the left drawer with the saved cities
 import './globe.css'                                     // styles for this screen
 
@@ -102,6 +103,9 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
         <div className="search-wrap">
           <SearchBar />
         </div>
+
+        {/* TOP RIGHT: the alerts bell. */}
+        <AlertsBell alerts={weather.alerts} />
 
         {/* BOTTOM RIGHT: the 7-day forecast; clicking a row picks that day. */}
         <aside className="panel glass-dark panel-right">
