@@ -2,10 +2,10 @@ import type { WeatherResponse, CitySummary } from './types'
 import { mockWeather, getMockSummary, getMockWeatherFor } from './mockWeather'
 
 // One switch to flip between fake data and your partner's real backend.
-const USE_MOCK = true
+const USE_MOCK = false
 
 // Where the real backend lives. Change this once your partner has a URL.
-const BASE_URL = 'http://localhost:3000'
+const BASE_URL = 'http://localhost:8000'
 
 // "async" means this function returns a Promise (a value that arrives later).
 // "Promise<WeatherResponse>" tells TypeScript what the value will be when it arrives.
