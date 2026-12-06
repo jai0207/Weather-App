@@ -1,54 +1,38 @@
-/* Vertical stack of cards, meant for the right-hand side. */
-.city-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 220px;
-}
+/* Stacks the cards vertically with space between them. */
+.city-list { display: flex; flex-direction: column; gap: 10px; }
 
-/* One card: a gradient background (set inline) with a glass-style border. */
+/* "relative" lets the remove button sit on top of the card's corner. */
+.city-wrap { position: relative; flex-shrink: 0; }
+
+/* One city card: a clickable row with the name on the left and the temperature on the right. */
 .city-card {
-  all: unset;            /* remove default button styling */
-  box-sizing: border-box;
-  cursor: pointer;
-  padding: 14px 16px;
+  width: 100%;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 40px 12px 16px;                       /* extra room on the right for the × button */
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+  background-color: rgba(10, 20, 40, 0.5);            /* a dark tint under the weather gradient so the text stays readable */
+  background-blend-mode: multiply;                    /* mixes the gradient with the dark tint */
+  border: 1px solid rgba(255, 255, 255, 0.25);        /* thin light edge */
   border-radius: 18px;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(12px);
-  transition: transform 0.15s, border-color 0.15s;
+  transition: transform 0.2s, border-color 0.2s;      /* smooth hover and select changes */
 }
+.city-card:hover { transform: translateY(-2px); }     /* small lift on hover */
+.city-card.active { border-color: #fff; }             /* white border on the selected city */
+.city-card.empty { opacity: 0.7; }                    /* loading or unavailable cards look dimmer */
 
-.city-card:hover {
-  transform: translateY(-2px);
-}
+.city-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.city-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.city-condition { font-size: 12px; opacity: 0.85; }
+.city-range { font-size: 11px; opacity: 0.7; }
+.city-temp { font-size: 26px; font-weight: 300; white-space: nowrap; }
+.city-icon { font-size: 18px; }
 
-/* Highlight for the city currently shown on the dashboard. */
-.city-card--active {
-  border-color: rgba(255, 255, 255, 0.9);
+/* The small round × in the card's top right corner. */
+.city-remove-btn {
+  position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.35); border: none; color: #fff; font-size: 14px; line-height: 1;
+  cursor: pointer; opacity: 0; transition: opacity 0.2s; /* hidden until the card is hovered */
 }
-
-.city-card__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 15px;
-}
-
-.city-card__temp {
-  font-size: 36px;
-  font-weight: 300;
-  margin-top: 4px;
-}
-
-.city-card__range {
-  font-size: 12px;
-  opacity: 0.85;
-}
-
-.city-list__message {
-  color: #fff;
-  opacity: 0.8;
-}
-/* Cards keep their natural height; the column scrolls instead of squashing them. */
-.city-card { flex-shrink: 0; }
+.city-wrap:hover .city-remove-btn { opacity: 1; }
+.city-remove-btn:hover { background: rgba(229, 72, 77, 0.9); }

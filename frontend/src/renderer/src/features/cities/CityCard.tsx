@@ -1,34 +1,60 @@
-// Only the type is needed from the contract.
-import type { CitySummary } from '../../api/types'
-// Reuse the existing gradient + emoji lookup so cards match the dashboard look.
-import { getTheme } from '../../theme/conditionTheme'
+import type { SavedCity } from '../../state/locations'   // one saved city
+import { getTheme } from '../../theme/conditionTheme'    // condition -> gradient + emoji
+import { whole } from '../../utils/weatherView'          // rounding helper
+import type { CityCardData } from './useCitySummaries'   // the numbers for the card
 
-// What this component receives from its parent.
+// What the parent must give this card.
 interface CityCardProps {
-  summary: CitySummary              // the data to show
-  isActive: boolean                 // true if this city is the one on the dashboard
-  onSelect: (id: string) => void    // called with the city id when the card is clicked
+  city: SavedCity          // name and country come from here
+  data?: CityCardData      // the weather numbers; missing while loading or when the request failed
+  loading: boolean         // true while the numbers are still on their way
+  isActive: boolean        // true if this is the city shown on the dashboard
+  canRemove: boolean       // false when it is the last saved city
+  onSelect: () => void     // called when the card is clicked
+  onRemove: () => void     // called when the × is clicked
 }
 
-export function CityCard({ summary, isActive, onSelect }: CityCardProps) {
-  // Ask the theme for this city's own background and icon (day or night).
-  const { background, icon } = getTheme(summary.condition.code, summary.condition.isDay)
+function CityCard({ city, data, loading, isActive, canRemove, onSelect, onRemove }: CityCardProps): React.JSX.Element {
+  // Pick the gradient and emoji that match this city's weather (only when we have data).
+  const theme = data ? getTheme(data.condition.code, data.condition.isDay) : null
 
   return (
-    <button
-      // Add the "active" class only for the selected city, so CSS can highlight it.
-      className={`city-card${isActive ? ' city-card--active' : ''}`}
-      style={{ background }} // per-city gradient set inline because it changes with the data
-      onClick={() => onSelect(summary.id)} // tell the parent which city was picked
-    >
-      <div className="city-card__top">
-        <span className="city-card__name">{summary.name}</span>
-        <span className="city-card__icon">{icon}</span>
-      </div>
-      <div className="city-card__temp">{summary.temperature}°</div>
-      <div className="city-card__range">
-        {summary.condition.label} · H:{summary.tempMax}° L:{summary.tempMin}°
-      </div>
-    </button>
+    <div className="city-wrap">
+      {/* The whole card is one button. Its background is the weather gradient. */}
+      <button
+        className={`city-card${isActive ? ' active' : ''}${data ? '' : ' empty'}`}
+        style={theme ? { backgroundImage: theme.background } : undefined}
+        onClick={onSelect}
+      >
+        <div className="city-info">
+          <span className="city-name">
+            {city.name}
+            {city.country ? `, ${city.country}` : ''}
+          </span>
+          <span className="city-condition">
+            {data ? data.condition.label : loading ? 'Loading…' : 'Unavailable'}
+          </span>
+          {data && (
+            <span className="city-range">
+              H {whole(data.tempMax)}° · L {whole(data.tempMin)}°
+            </span>
+          )}
+        </div>
+        {data && theme && (
+          <div className="city-temp">
+            {whole(data.temperature)}° <span className="city-icon">{theme.icon}</span>
+          </div>
+        )}
+      </button>
+
+      {/* The remove button sits on top of the card's corner (a button cannot be inside a button). */}
+      {canRemove && (
+        <button className="city-remove-btn" onClick={onRemove} aria-label={`Remove ${city.name}`}>
+          ×
+        </button>
+      )}
+    </div>
   )
 }
+
+export default CityCard // lets CityList import it

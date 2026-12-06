@@ -3,6 +3,7 @@ import { useWeatherUi } from '../../state/weatherUi'     // selected day + actio
 import { getTheme } from '../../theme/conditionTheme'    // condition -> background + icon
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
+import CityList from '../cities/CityList'                // the saved-city cards
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
 import TemperatureCurve from './TemperatureCurve'        // the curve component
 import './dashboard.css'                                 // the styles for this screen
@@ -48,7 +49,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
         )}
       </section>
 
-      {/* RIGHT: the main card with the city, temperature and details. */}
+      {/* RIGHT: the main card with the city, temperature and details, then the saved-city cards. */}
       <div className="side">
         <aside className="main-card glass">
           <div className="card-location">📍 {placeLabel(weather.location)}</div>
@@ -65,6 +66,8 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
           {/* Alert chip: only appears when the data contains at least one alert. */}
           {weather.alerts.length > 0 && <div className="card-alert">⚠️ {weather.alerts[0].headline}</div>}
         </aside>
+
+        <CityList />
       </div>
 
       {/* BOTTOM: the curve on top, the weekday buttons underneath. */}
