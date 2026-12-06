@@ -1,74 +1,54 @@
-import type { HourlyForecast, WeatherResponse } from '../../api/types' // the contract types
+import type { WeatherResponse } from '../../api/types'   // the contract types
+import { useSettings } from '../../state/settings'       // the chosen units
 import { useWeatherUi } from '../../state/weatherUi'     // selected day + action
 import { getTheme } from '../../theme/conditionTheme'    // condition -> emoji icon
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
-import EarthGlobe from './EarthGlobe'                    // the 3D Earth
-import SearchBar from './SearchBar'                      // the search box at the top
+import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
+import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
 import AlertsBell from './AlertsBell'                    // the bell at the top right
+import EarthGlobe from './EarthGlobe'                    // the 3D Earth
 import SavedDrawer from './SavedDrawer'                  // the left drawer with the saved cities
-import './globe.css'                                     // styles for this screen
+import SearchBar from './SearchBar'                      // the search box at the top
 import WeatherTint from './WeatherTint'                  // the soft weather glow over the globe
+import './globe.css'                                     // styles for this screen
 
 // The weather of the shown city arrives as a prop from App.
 interface GlobeScreenProps {
   weather: WeatherResponse
 }
 
-// Rounds to a whole number: 22.5 -> 23 (the real data is untouched, only the display is rounded).
-const whole = (n: number): number => Math.round(n)
-
-// Rounds to one decimal: 0.64 -> 0.6 (used for the UV index).
-const oneDecimal = (n: number): number => Math.round(n * 10) / 10
-
-// Turns "2026-12-06T14:00:00+05:30" into "2 PM". We read the hour straight from the text,
-// because that hour is already the city's own local time (no time zone maths needed).
-function hourLabel(time: string): string {
-  const match = /T(\d{2}):/.exec(time)                   // find the two digits after the "T"
-  if (!match) return ''                                  // unexpected format: show nothing
-  const h = Number(match[1])                             // 0 to 23
-  const suffix = h >= 12 ? 'PM' : 'AM'                   // before noon = AM
-  return `${h % 12 === 0 ? 12 : h % 12} ${suffix}`       // 0 -> "12 AM", 13 -> "1 PM"
-}
-
-// Picks the next six hours from "now" onwards. Works even if the list starts at midnight.
-function nextHours(weather: WeatherResponse): HourlyForecast[] {
-  const nowHour = weather.current.time.slice(0, 13)      // "2026-12-06T14" = date and hour of right now
-  const upcoming = weather.hourly.filter((h) => h.time.slice(0, 13) >= nowHour) // keep this hour and later
-  return (upcoming.length > 0 ? upcoming : weather.hourly).slice(0, 6) // fall back to the start of the list
-}
-
 function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi() // which day is picked + how to change it
+  const units = useSettings((state) => state.units)      // °C or °F
 
   const day = weather.daily[selectedDayIndex]            // the picked day
   const isToday = selectedDayIndex === 0                 // today uses the live "current" data
   const condition = isToday ? weather.current.condition : day.condition
   const icon = getTheme(condition.code, condition.isDay).icon // emoji for the condition
-  const unit = weather.units.temperature                 // "C"
-
-  // Show "Ashta, IN"; if there is no country, show only the name; if there is no name, show the coordinates.
-  const place = [weather.location.name, weather.location.country].filter(Boolean).join(', ')
-  const placeLabel = place || `${weather.location.lat}, ${weather.location.lon}`
-
   const hours = nextHours(weather)                       // the six hours for the hourly list
+
+  // Shortcut: convert a number from the units the data came in to the units the user chose, then round it.
+  const from = weather.units.temperature                 // the unit the backend used, e.g. "C"
+  const t = (value: number): number => whole(convertTemp(value, from, units))
 
   return (
     <div className="globe-screen">
       {/* Layer 1: the globe fills the whole window, behind everything. */}
-           <div className="globe-layer">
+      <div className="globe-layer">
         <EarthGlobe />
       </div>
 
       {/* The weather glow: above the globe, below the panels. */}
       <WeatherTint code={condition.code} isDay={condition.isDay} />
+
       {/* Layer 2: the panels. Each one is pinned to its own corner in the CSS. */}
       <div className="globe-overlay">
         {/* TOP LEFT: the current weather, with the hourly list underneath. */}
         <div className="col-left">
           <aside className="panel glass-dark panel-left">
-            <div className="panel-location">📍 {placeLabel}</div>
+            <div className="panel-location">📍 {placeLabel(weather.location)}</div>
             <div className="panel-temp">
-              {whole(isToday ? weather.current.temperature : day.tempMax)}°{unit}
+              {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
             </div>
             <div className="panel-headline">
               {icon} {isToday ? weather.current.headline : day.headline}
@@ -76,7 +56,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
             <p className="panel-summary">{isToday ? weather.current.summary : day.summary}</p>
 
             <div className="panel-stats">
-              <span>💨 {whole(weather.current.windSpeed)} {weather.units.speed}</span>
+              <span>💨 {whole(convertSpeed(weather.current.windSpeed, weather.units.speed, units))} {speedLabel(units)}</span>
               <span>💧 {whole(weather.current.humidity)}%</span>
               <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
             </div>
@@ -94,7 +74,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
                 <div key={h.time} className="hour-row">
                   <span className="hour-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
                   <span className="hour-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
-                  <span className="hour-temp">{whole(h.temperature)}°</span>
+                  <span className="hour-temp">{t(h.temperature)}°</span>
                   <span className="hour-rain">💧 {whole(h.precipProbability)}%</span>
                 </div>
               ))}
@@ -121,7 +101,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
             >
               <span className="forecast-day">{weekdayName(d.date)}</span>
               <span className="forecast-icon">{getTheme(d.condition.code, true).icon}</span>
-              <span className="forecast-temps">{whole(d.tempMax)}° / {whole(d.tempMin)}°</span>
+              <span className="forecast-temps">{t(d.tempMax)}° / {t(d.tempMin)}°</span>
             </button>
           ))}
         </aside>

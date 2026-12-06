@@ -1,5 +1,7 @@
 import type { SavedCity } from '../../state/locations'   // one saved city
+import { useSettings } from '../../state/settings'       // the chosen units
 import { getTheme } from '../../theme/conditionTheme'    // condition -> gradient + emoji
+import { convertTemp } from '../../utils/units'          // °C <-> °F
 import { whole } from '../../utils/weatherView'          // rounding helper
 import type { CityCardData } from './useCitySummaries'   // the numbers for the card
 
@@ -15,8 +17,9 @@ interface CityCardProps {
 }
 
 function CityCard({ city, data, loading, isActive, canRemove, onSelect, onRemove }: CityCardProps): React.JSX.Element {
-  // Pick the gradient and emoji that match this city's weather (only when we have data).
-  const theme = data ? getTheme(data.condition.code, data.condition.isDay) : null
+  const units = useSettings((state) => state.units)       // °C or °F, chosen in Settings
+  const theme = data ? getTheme(data.condition.code, data.condition.isDay) : null // gradient + emoji, only with data
+  const t = (value: number): number => whole(convertTemp(value, 'C', units))      // the card numbers always arrive in °C
 
   return (
     <div className="city-wrap">
@@ -36,13 +39,13 @@ function CityCard({ city, data, loading, isActive, canRemove, onSelect, onRemove
           </span>
           {data && (
             <span className="city-range">
-              H {whole(data.tempMax)}° · L {whole(data.tempMin)}°
+              H {t(data.tempMax)}° · L {t(data.tempMin)}°
             </span>
           )}
         </div>
         {data && theme && (
           <div className="city-temp">
-            {whole(data.temperature)}° <span className="city-icon">{theme.icon}</span>
+            {t(data.temperature)}° <span className="city-icon">{theme.icon}</span>
           </div>
         )}
       </button>

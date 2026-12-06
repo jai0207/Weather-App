@@ -1,8 +1,9 @@
 import type { WeatherResponse } from '../../api/types'   // the contract type
-import { useSettings } from '../../state/settings'       // the saved display name
+import { useSettings } from '../../state/settings'       // the chosen units + the saved display name
 import { useWeatherUi } from '../../state/weatherUi'     // selected day + action
 import { getTheme } from '../../theme/conditionTheme'    // condition -> background + icon
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
+import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
 import CityList from '../cities/CityList'                // the saved-city cards
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
@@ -17,14 +18,18 @@ interface DashboardProps {
 function Dashboard({ weather }: DashboardProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi()                 // selected day + action
   const displayName = useSettings((state) => state.displayName)          // the name from Settings (may be empty)
+  const units = useSettings((state) => state.units)                      // °C or °F
   const day = weather.daily[selectedDayIndex]                            // the picked day
   const isToday = selectedDayIndex === 0                                 // today uses the live "current" data
   const condition = isToday ? weather.current.condition : day.condition  // today's live condition or the day's forecast
   const theme = getTheme(condition.code, condition.isDay)                // background gradient + icon
-  const unit = weather.units.temperature                                 // "C"
-  const temps = weather.daily.map((d) => d.tempMax)                      // one high per day, for the curve
   const hours = nextHours(weather)                                       // the next six hours
   const name = displayName.trim()                                        // ignore spaces at the ends
+
+  // Shortcuts: convert a number from the units the data came in to the units the user chose, then round it.
+  const from = weather.units.temperature                                 // the unit the backend used, e.g. "C"
+  const t = (value: number): number => whole(convertTemp(value, from, units))
+  const temps = weather.daily.map((d) => convertTemp(d.tempMax, from, units)) // one high per day, for the curve
 
   return (
     <div className="dashboard" style={{ background: theme.background }}>
@@ -44,7 +49,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
               <div key={h.time} className="hour-tile">
                 <span className="hour-tile-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
                 <span className="hour-tile-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
-                <span className="hour-tile-temp">{whole(h.temperature)}°</span>
+                <span className="hour-tile-temp">{t(h.temperature)}°</span>
                 <span className="hour-tile-rain">💧 {whole(h.precipProbability)}%</span>
               </div>
             ))}
@@ -57,11 +62,11 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
         <aside className="main-card glass">
           <div className="card-location">📍 {placeLabel(weather.location)}</div>
           <div className="card-temp">
-            {whole(isToday ? weather.current.temperature : day.tempMax)}°{unit}
+            {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
           </div>
-          {isToday && <div className="card-feels">Feels like {whole(weather.current.feelsLike)}°</div>}
+          {isToday && <div className="card-feels">Feels like {t(weather.current.feelsLike)}°</div>}
           <div className="card-stats">
-            <span>💨 {whole(weather.current.windSpeed)} {weather.units.speed}</span>
+            <span>💨 {whole(convertSpeed(weather.current.windSpeed, weather.units.speed, units))} {speedLabel(units)}</span>
             <span>💧 {whole(weather.current.humidity)}%</span>
             <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
           </div>
@@ -84,7 +89,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
               className={index === selectedDayIndex ? 'day active' : 'day'}
               onClick={() => selectDay(index)}
             >
-              <span className="day-temp">{whole(d.tempMax)}°</span>
+              <span className="day-temp">{t(d.tempMax)}°</span>
               <span className="day-icon">{getTheme(d.condition.code, true).icon}</span>
               <span className="day-name">{weekdayName(d.date)}</span>
             </button>
