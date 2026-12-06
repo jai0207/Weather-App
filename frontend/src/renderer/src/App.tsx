@@ -3,7 +3,10 @@ import { fetchWeather } from './api/weatherApi'        // our API client
 import type { WeatherResponse } from './api/types'     // contract type
 import { useLocations, type PreviewCity } from './state/locations' // saved cities, active city, preview city
 import { useWeatherUi } from './state/weatherUi'       // lets us reset the selected day
-import GlobeScreen from './features/globe/GlobeScreen' // globe + glass panels
+import { useView } from './state/view'                 // which screen is showing
+import Sidebar from './features/shell/Sidebar'         // the screen buttons
+import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
+import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 
 // The three situations a weather request can be in.
 type Status = 'loading' | 'ready' | 'error'
@@ -30,7 +33,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 // Style for the small floating message at the top of the screen (loading / error).
 const chipStyle: React.CSSProperties = {
-  position: 'absolute', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 20, // centered, above everything
+  position: 'absolute', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 60, // centered, above everything
   display: 'flex', alignItems: 'center', gap: 12,                                         // text and button in one row
   padding: '8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
   background: 'rgba(10, 20, 40, 0.9)', border: '1px solid rgba(255, 255, 255, 0.18)'
@@ -65,6 +68,9 @@ function App(): React.JSX.Element {
   // Only the action we need; used to jump back to "today" when the city changes.
   const selectDay = useWeatherUi((state) => state.selectDay)
 
+  // Which screen is showing.
+  const view = useView((state) => state.view)
+
   // The name shown in the messages ("Loading Pune…"). Clicked city wins, like in the effect.
   const placeName = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
 
@@ -91,8 +97,7 @@ function App(): React.JSX.Element {
     withTimeout(fetchWeather(place.lat, place.lon, 'metric', place.name, place.country), REQUEST_TIMEOUT_MS)
       .then((data) => {
         if (cancelled) return // a newer request replaced this one
-        // show the new city's weather
-                // The backend may not send a place name, so use the name we asked for.
+        // The backend may not send a place name, so use the name we asked for.
         setWeather({
           ...data,
           location: {
@@ -100,7 +105,7 @@ function App(): React.JSX.Element {
             name: place.name,                                // the city we requested
             country: place.country ?? data.location.country  // our country code, or the backend's if we have none
           }
-        })// show the new city's weather
+        })
         setStatus('ready')    // loading is over
         selectDay(0)          // go back to "today" so the hero text matches
       })
@@ -119,7 +124,7 @@ function App(): React.JSX.Element {
   // Retry button: bumping "attempt" re-runs the effect above.
   const retry = (): void => setAttempt((n) => n + 1)
 
-  // FIRST LOAD: no weather yet, so show a full-screen message instead of the globe.
+  // FIRST LOAD: no weather yet, so show a full-screen message instead of the app.
   if (!weather) {
     return (
       <div style={fullScreenStyle}>
@@ -138,23 +143,28 @@ function App(): React.JSX.Element {
     )
   }
 
-  // NORMAL: show the globe. Messages float on top while a new city loads or when a request fails.
+  // NORMAL: sidebar on the left, the chosen screen on the right. Only the visible screen is built.
   return (
-    <div style={{ position: 'relative', height: '100%' }}>
-      <GlobeScreen weather={weather} />
+    <div className="shell">
+      <Sidebar />
 
-      {status === 'loading' && <div style={chipStyle}>Loading {placeName}&hellip;</div>}
+      <main className="shell-main">
+        {view === 'globe' ? <GlobeScreen weather={weather} /> : <Dashboard weather={weather} />}
 
-      {status === 'error' && (
-        <div style={chipStyle}>
-          <span>
-            Couldn&rsquo;t load {placeName}: {errorText}
-          </span>
-          <button onClick={retry} style={buttonStyle}>
-            Retry
-          </button>
-        </div>
-      )}
+        {/* Messages float on top while a new city loads or when a request fails. */}
+        {status === 'loading' && <div style={chipStyle}>Loading {placeName}&hellip;</div>}
+
+        {status === 'error' && (
+          <div style={chipStyle}>
+            <span>
+              Couldn&rsquo;t load {placeName}: {errorText}
+            </span>
+            <button onClick={retry} style={buttonStyle}>
+              Retry
+            </button>
+          </div>
+        )}
+      </main>
     </div>
   )
 }

@@ -1,0 +1,23 @@
+/* The whole app: sidebar on the left, the current screen filling the rest. */
+.shell { display: flex; height: 100%; background: #000; }
+
+/* The narrow bar with the screen buttons. */
+.sidebar {
+  width: 72px; flex-shrink: 0;                          /* fixed width, never squeezed */
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0;
+  background: rgba(10, 20, 40, 0.95);                   /* nearly solid navy, no blur */
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 50;                                          /* stays above the screens */
+}
+
+/* One round-cornered button. */
+.side-btn {
+  width: 44px; height: 44px; border-radius: 14px;
+  border: 1px solid transparent; background: transparent;
+  font-size: 20px; cursor: pointer; opacity: 0.6;       /* dim until hovered or active */
+}
+.side-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.side-btn.active { opacity: 1; background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); }
+
+/* The area for the current screen. "relative" lets the loading chips sit on top of it. */
+.shell-main { position: relative; flex: 1; min-width: 0; }
