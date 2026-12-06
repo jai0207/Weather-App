@@ -16,8 +16,8 @@ const themes: Record<ConditionCode, ConditionTheme> = {
   rain:         { day: 'linear-gradient(160deg, #34495e, #5f7f96)', night: 'linear-gradient(160deg, #0f1822, #2c4052)', icon: '🌧️' },
   thunderstorm: { day: 'linear-gradient(160deg, #1d2b36, #4a6572)', night: 'linear-gradient(160deg, #080d12, #26343f)', icon: '⛈️' },
   snow:         { day: 'linear-gradient(160deg, #8ea9c1, #dce8f2)', night: 'linear-gradient(160deg, #2a3a4e, #61778f)', icon: '❄️' },
-  fog:          { day: 'linear-gradient(160deg, #7b8a8a, #b9c4c2)', night: 'linear-gradient(160deg, #222b2b, #4b5a59)', icon: '🌫️' }
-}
+   fog:          { day: 'linear-gradient(160deg, #7b8a8a, #b9c4c2)', night: 'linear-gradient(160deg, #222b2b, #4b5a59)', icon: '🌁' } }
+
 
 // Returns the background and icon for a condition, choosing day or night.
 export function getTheme(code: ConditionCode, isDay: boolean): { background: string; icon: string } {

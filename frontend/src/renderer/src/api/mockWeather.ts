@@ -1,5 +1,5 @@
-// Import ONLY the type. "import type" is erased at build time and never ends up in the app.
-import type { WeatherResponse } from './types'
+// Import ONLY the types. "import type" is erased at build time and never ends up in the app.
+import type { WeatherResponse, CitySummary } from './types'
 
 // ": WeatherResponse" makes TypeScript check this object against the contract.
 // If a field is missing or has the wrong type, you get an error right here.
@@ -49,4 +49,48 @@ export const mockWeather: WeatherResponse = {
   ],
   alerts: [], // an empty list means no active alerts
   meta: { fetchedAt: '2026-12-03T13:55:00+05:30', isStale: false, provider: 'mock' }
+}
+
+// Fake "weather for any city": reuses the Ashta data, but with the requested
+// name, country and position, and a small temperature shift so you can SEE it change.
+export function getMockWeatherFor(
+  name: string,     // city name to show
+  lat: number,      // latitude of the city
+  lon: number,      // longitude of the city
+  country?: string  // country code; falls back to the Ashta one if not given
+): WeatherResponse {
+  const offset = (name.length % 7) - 3 // a fake but stable shift between -3 and +3 degrees
+  return {
+    ...mockWeather, // start from the Ashta data
+    // Swap in the requested city details.
+    location: { ...mockWeather.location, name, lat, lon, country: country ?? mockWeather.location.country },
+    // Shift today's temperatures.
+    current: {
+      ...mockWeather.current,
+      temperature: mockWeather.current.temperature + offset,
+      feelsLike: mockWeather.current.feelsLike + offset
+    },
+    // Shift every forecast day too.
+    daily: mockWeather.daily.map((d) => ({
+      ...d,
+      tempMax: d.tempMax + offset,
+      tempMin: d.tempMin + offset
+    }))
+  }
+}
+
+// Fake summaries for the saved cities, keyed by city id.
+const mockSummaries: Record<string, CitySummary> = {
+  ashta: { id: 'ashta', name: 'Ashta', temperature: 27, tempMax: 29, tempMin: 14, condition: { code: 'partly_cloudy', label: 'Partly cloudy', isDay: true } },
+  bhopal: { id: 'bhopal', name: 'Bhopal', temperature: 25, tempMax: 28, tempMin: 15, condition: { code: 'clear', label: 'Clear', isDay: true } },
+  indore: { id: 'indore', name: 'Indore', temperature: 23, tempMax: 26, tempMin: 16, condition: { code: 'rain', label: 'Rain', isDay: true } }
+}
+
+// Mock version of the /weather/summary call.
+// It takes the ids of the saved cities and returns one summary per id.
+export async function getMockSummary(ids: string[]): Promise<CitySummary[]> {
+  // Wait 300 ms so loading states behave like a real network call.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  // Keep the order the caller asked for, and skip ids we have no data for.
+  return ids.map((id) => mockSummaries[id]).filter((s): s is CitySummary => Boolean(s))
 }

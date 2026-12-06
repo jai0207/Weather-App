@@ -1,0 +1,43 @@
+/* The screen: a positioning parent and a dark space color behind the globe. */
+.globe-screen { position: relative; height: 100%; background: #000; overflow: hidden; }
+
+/* The globe fills everything. */
+.globe-layer { position: absolute; inset: 0; }
+
+/* The overlay sits on top and lets mouse clicks pass through to the globe... */
+.globe-overlay {
+  position: absolute; inset: 0;
+  display: flex; justify-content: space-between; align-items: flex-start; /* one panel per side */
+  padding: 24px;
+  pointer-events: none;
+}
+
+/* ...except on the panels themselves, which stay clickable. */
+.panel { pointer-events: auto; width: 260px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Dark panel: nearly solid navy, with NO backdrop-filter. Blurring the live globe behind a panel
+   is very expensive for the graphics card and was the main cause of lag. */
+.glass-dark {
+  background: rgba(10, 20, 40, 0.82);              /* mostly opaque, so text stays readable without a blur */
+  border: 1px solid rgba(255, 255, 255, 0.18);     /* thin light edge */
+  border-radius: 20px;                             /* rounded corners */
+}
+
+/* Left panel text. */
+.panel-location { font-size: 14px; opacity: 0.85; }
+.panel-temp { font-size: 52px; font-weight: 300; line-height: 1.05; }
+.panel-headline { font-size: 18px; font-weight: 500; }
+.panel-summary { font-size: 13px; line-height: 1.5; opacity: 0.8; }
+.panel-stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.panel-alert { background: rgba(255, 190, 60, 0.25); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+
+/* Right panel. */
+.panel-title { font-size: 13px; opacity: 0.7; margin-bottom: 4px; }
+.forecast-row {
+  display: grid; grid-template-columns: 1fr 28px auto; align-items: center; gap: 8px;
+  padding: 8px 10px; border: 1px solid transparent; border-radius: 12px;
+  background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.forecast-row:hover { background: rgba(255, 255, 255, 0.1); }
+.forecast-row.active { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); font-weight: 600; }
+.forecast-temps { opacity: 0.9; }

@@ -103,3 +103,13 @@ export interface WeatherResponse {
   alerts: WeatherAlert[]
   meta: WeatherMeta
 }
+// Short version of one city's weather, used by the cards on the right.
+// This is also the shape your partner returns from /weather/summary.
+export interface CitySummary {
+  id: string           // same id as in the locations store (e.g. 'bhopal')
+  name: string         // city name shown on the card
+  temperature: number  // current temperature, in the units the backend uses
+  tempMax: number      // today's high
+  tempMin: number      // today's low
+  condition: Condition // reuses the Condition type above: code, label, isDay
+}
