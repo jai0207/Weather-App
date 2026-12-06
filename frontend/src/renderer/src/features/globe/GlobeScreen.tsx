@@ -3,9 +3,10 @@ import { useWeatherUi } from '../../state/weatherUi'     // selected day + actio
 import { getTheme } from '../../theme/conditionTheme'    // condition -> emoji icon
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
 import EarthGlobe from './EarthGlobe'                    // the 3D Earth
+import SavedDrawer from './SavedDrawer'                  // the left drawer with search and saved cities
 import './globe.css'                                     // styles for this screen
 
-// The weather of the active city arrives as a prop from App.
+// The weather of the shown city arrives as a prop from App.
 interface GlobeScreenProps {
   weather: WeatherResponse
 }
@@ -28,11 +29,11 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
 
       {/* Layer 2: the panels. pointer-events rules in the CSS keep the globe draggable. */}
       <div className="globe-overlay">
-        {/* LEFT PANEL: details of the active city and the picked day. */}
+        {/* LEFT PANEL: details of the shown city and the picked day. */}
         <aside className="panel glass-dark panel-left">
           <div className="panel-location">📍 {weather.location.name}, {weather.location.country}</div>
           <div className="panel-temp">
-                     {isToday ? weather.current.temperature : day.tempMax}°{unit}
+            {isToday ? weather.current.temperature : day.tempMax}°{unit}
           </div>
           <div className="panel-headline">
             {icon} {isToday ? weather.current.headline : day.headline}
@@ -67,6 +68,9 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
           ))}
         </aside>
       </div>
+
+      {/* Layer 3: the drawer and its "Cities" button, on top of everything else. */}
+      <SavedDrawer />
     </div>
   )
 }
