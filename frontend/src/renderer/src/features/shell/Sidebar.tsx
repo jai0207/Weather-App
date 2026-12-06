@@ -11,7 +11,8 @@ interface NavItem {
 // The buttons, from top to bottom.
 const ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
-  { id: 'globe', label: 'Globe', icon: '🌍' }
+  { id: 'globe', label: 'Globe', icon: '🌍' },
+  { id: 'settings', label: 'Settings', icon: '⚙️' }
 ]
 
 function Sidebar(): React.JSX.Element {

@@ -1,4 +1,5 @@
 import type { WeatherResponse } from '../../api/types'   // the contract type
+import { useSettings } from '../../state/settings'       // the saved display name
 import { useWeatherUi } from '../../state/weatherUi'     // selected day + action
 import { getTheme } from '../../theme/conditionTheme'    // condition -> background + icon
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
@@ -15,6 +16,7 @@ interface DashboardProps {
 
 function Dashboard({ weather }: DashboardProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi()                 // selected day + action
+  const displayName = useSettings((state) => state.displayName)          // the name from Settings (may be empty)
   const day = weather.daily[selectedDayIndex]                            // the picked day
   const isToday = selectedDayIndex === 0                                 // today uses the live "current" data
   const condition = isToday ? weather.current.condition : day.condition  // today's live condition or the day's forecast
@@ -22,6 +24,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
   const unit = weather.units.temperature                                 // "C"
   const temps = weather.daily.map((d) => d.tempMax)                      // one high per day, for the curve
   const hours = nextHours(weather)                                       // the next six hours
+  const name = displayName.trim()                                        // ignore spaces at the ends
 
   return (
     <div className="dashboard" style={{ background: theme.background }}>
@@ -30,7 +33,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
 
       {/* LEFT: the big headline, the summary and the next hours. */}
       <section className="hero">
-        <span className="hero-tag">Weather Forecast</span>
+        <span className="hero-tag">{name ? `Welcome, ${name}` : 'Weather Forecast'}</span>
         <h1 className="hero-title">{isToday ? weather.current.headline : day.headline}</h1>
         <p className="hero-summary">{isToday ? weather.current.summary : day.summary}</p>
 

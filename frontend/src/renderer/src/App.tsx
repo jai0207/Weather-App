@@ -7,6 +7,7 @@ import { useView } from './state/view'                 // which screen is showin
 import Sidebar from './features/shell/Sidebar'         // the screen buttons
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
+import SettingsScreen from './features/settings/SettingsScreen' // the settings screen
 
 // The three situations a weather request can be in.
 type Status = 'loading' | 'ready' | 'error'
@@ -149,7 +150,9 @@ function App(): React.JSX.Element {
       <Sidebar />
 
       <main className="shell-main">
-        {view === 'globe' ? <GlobeScreen weather={weather} /> : <Dashboard weather={weather} />}
+        {view === 'globe' && <GlobeScreen weather={weather} />}
+        {view === 'dashboard' && <Dashboard weather={weather} />}
+        {view === 'settings' && <SettingsScreen />}
 
         {/* Messages float on top while a new city loads or when a request fails. */}
         {status === 'loading' && <div style={chipStyle}>Loading {placeName}&hellip;</div>}
