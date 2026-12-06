@@ -1,11 +1,13 @@
 import type { WeatherResponse } from '../../api/types'   // the contract type
-import { useWeatherUi } from '../../state/weatherUi'     // our Zustand store
+import { useWeatherUi } from '../../state/weatherUi'     // selected day + action
 import { getTheme } from '../../theme/conditionTheme'    // condition -> background + icon
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
-import TemperatureCurve from './TemperatureCurve'  
-import CityList from '../cities/CityList'                // the saved-city cards      // the curve component
+import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
+import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
+import TemperatureCurve from './TemperatureCurve'        // the curve component
 import './dashboard.css'                                 // the styles for this screen
 
+// The weather of the shown city arrives as a prop from App.
 interface DashboardProps {
   weather: WeatherResponse
 }
@@ -13,35 +15,59 @@ interface DashboardProps {
 function Dashboard({ weather }: DashboardProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi()                 // selected day + action
   const day = weather.daily[selectedDayIndex]                            // the picked day
-  const condition = selectedDayIndex === 0 ? weather.current.condition : day.condition
-  const theme = getTheme(condition.code, condition.isDay)                // background + icon
+  const isToday = selectedDayIndex === 0                                 // today uses the live "current" data
+  const condition = isToday ? weather.current.condition : day.condition  // today's live condition or the day's forecast
+  const theme = getTheme(condition.code, condition.isDay)                // background gradient + icon
   const unit = weather.units.temperature                                 // "C"
   const temps = weather.daily.map((d) => d.tempMax)                      // one high per day, for the curve
+  const hours = nextHours(weather)                                       // the next six hours
 
   return (
     <div className="dashboard" style={{ background: theme.background }}>
+      {/* The weather glow around the edges. It sits behind the content (see the CSS). */}
+      <WeatherTint code={condition.code} isDay={condition.isDay} />
+
+      {/* LEFT: the big headline, the summary and the next hours. */}
       <section className="hero">
         <span className="hero-tag">Weather Forecast</span>
-        <h1 className="hero-title">{selectedDayIndex === 0 ? weather.current.headline : day.headline}</h1>
-        <p className="hero-summary">{selectedDayIndex === 0 ? weather.current.summary : day.summary}</p>
+        <h1 className="hero-title">{isToday ? weather.current.headline : day.headline}</h1>
+        <p className="hero-summary">{isToday ? weather.current.summary : day.summary}</p>
+
+        {/* The next hours: hidden when the backend sent no hourly data. */}
+        {hours.length > 0 && (
+          <div className="hourly-row">
+            {hours.map((h, i) => (
+              <div key={h.time} className="hour-tile">
+                <span className="hour-tile-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
+                <span className="hour-tile-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
+                <span className="hour-tile-temp">{whole(h.temperature)}°</span>
+                <span className="hour-tile-rain">💧 {whole(h.precipProbability)}%</span>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
+      {/* RIGHT: the main card with the city, temperature and details. */}
       <div className="side">
         <aside className="main-card glass">
-          <div className="card-location">📍 {weather.location.name}, {weather.location.country}</div>
+          <div className="card-location">📍 {placeLabel(weather.location)}</div>
           <div className="card-temp">
-            {weather.current.temperature}°{unit}
+            {whole(isToday ? weather.current.temperature : day.tempMax)}°{unit}
           </div>
+          {isToday && <div className="card-feels">Feels like {whole(weather.current.feelsLike)}°</div>}
           <div className="card-stats">
-            <span>💨 {weather.current.windSpeed} {weather.units.speed}</span>
-            <span>💧 {weather.current.humidity}%</span>
+            <span>💨 {whole(weather.current.windSpeed)} {weather.units.speed}</span>
+            <span>💧 {whole(weather.current.humidity)}%</span>
+            <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
           </div>
+
+          {/* Alert chip: only appears when the data contains at least one alert. */}
+          {weather.alerts.length > 0 && <div className="card-alert">⚠️ {weather.alerts[0].headline}</div>}
         </aside>
-        <CityList />
       </div>
 
-
-      {/* Bottom area: the curve on top, the weekday buttons underneath */}
+      {/* BOTTOM: the curve on top, the weekday buttons underneath. */}
       <div className="bottom">
         <TemperatureCurve temps={temps} selectedIndex={selectedDayIndex} />
 
@@ -52,7 +78,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
               className={index === selectedDayIndex ? 'day active' : 'day'}
               onClick={() => selectDay(index)}
             >
-              <span className="day-temp">{d.tempMax}°</span>
+              <span className="day-temp">{whole(d.tempMax)}°</span>
               <span className="day-icon">{getTheme(d.condition.code, true).icon}</span>
               <span className="day-name">{weekdayName(d.date)}</span>
             </button>
@@ -63,4 +89,4 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
   )
 }
 
-export default Dashboard
+export default Dashboard // lets App.tsx import it

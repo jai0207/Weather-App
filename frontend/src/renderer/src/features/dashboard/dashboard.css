@@ -1,68 +1,70 @@
-/* The full-window screen. Grid lets us place hero, card, and week row precisely. */
+/* The full screen. Grid places the hero (left), the side column (right) and the bottom row. */
 .dashboard {
-  height: 100%;                              /* fill the window */
+  position: relative;                        /* the weather glow is positioned inside this */
+  height: 100%;                              /* fill the area next to the sidebar */
+  overflow: hidden;                          /* nothing may spill out of the screen */
   display: grid;                             /* use CSS grid for the layout */
-  grid-template-columns: 1fr 320px;          /* left area flexible, right card fixed 320px */
-    grid-template-rows: minmax(0, 1fr) auto;   /* top row may shrink, so the right column can scroll */;              /* top area grows, week row is as tall as needed */
+  grid-template-columns: minmax(0, 1fr) 320px; /* left area flexible, right column fixed 320px */
+  grid-template-rows: minmax(0, 1fr) auto;   /* top row may shrink, bottom row is as tall as needed */
   gap: 24px;                                 /* space between grid areas */
   padding: 32px;                             /* space around the edges */
-  transition: background 0.6s;               /* NOTE: gradients don't animate in CSS; this is harmless, we'll add a crossfade later */
 }
 
+/* The glow sits at the back; every other child is lifted above it. */
+.dashboard .weather-tint {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  transition: box-shadow 0.8s ease, background-color 0.8s ease;
+}
+.dashboard > :not(.weather-tint) { position: relative; z-index: 1; }
+
 /* Hero text block, vertically centered in the top-left area. */
-.hero { display: flex; flex-direction: column; justify-content: center; gap: 16px; max-width: 560px; }
+.hero { display: flex; flex-direction: column; justify-content: center; gap: 16px; max-width: 620px; }
 
 /* The small pill label above the title. */
 .hero-tag { align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.15); font-size: 13px; }
 
 /* The big headline. clamp(min, preferred, max) scales text with window width. */
-.hero-title { font-size: clamp(32px, 5vw, 64px); font-weight: 500; line-height: 1.1; }
+.hero-title { font-size: clamp(32px, 4.6vw, 60px); font-weight: 500; line-height: 1.1; }
 
 /* The paragraph under the headline; slightly transparent for hierarchy. */
 .hero-summary { font-size: 16px; line-height: 1.5; opacity: 0.85; }
 
+/* The next hours: six small tiles in a row. */
+.hourly-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.hour-tile {
+  min-width: 64px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border-radius: 16px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.hour-tile-time { font-size: 12px; opacity: 0.75; }
+.hour-tile-icon { font-size: 18px; }
+.hour-tile-temp { font-size: 16px; font-weight: 600; }
+.hour-tile-rain { font-size: 11px; opacity: 0.75; }
+
 /* The "glass" look: translucent white + blur of whatever is behind + soft border. */
 .glass {
-  background: rgba(255, 255, 255, 0.15);     /* see-through white */
-  backdrop-filter: blur(16px);               /* blurs the background behind the card */
+  background: rgba(255, 255, 255, 0.15);       /* see-through white */
+  backdrop-filter: blur(16px);                 /* blurs the background behind the card */
   border: 1px solid rgba(255, 255, 255, 0.25); /* thin light edge */
-  border-radius: 20px;                       /* rounded corners */
+  border-radius: 20px;                         /* rounded corners */
 }
 
-/* The main location card sits in the top-right grid cell. */
-.main-card { padding: 18px; align-self: start; display: flex; flex-direction: column; gap: 8px; }
-.card-location { font-size: 16px; }                         /* "📍 Ashta, IN" */
-.card-temp { font-size: 40px; font-weight: 300; }
-.card-stats { display: flex; gap: 12px; font-size: 13px; opacity: 0.9; }
-/* The weekday row spans both columns at the bottom. */
-.week { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+/* Right column: the main card (the saved-city cards are added here in the next step). */
+.side { display: flex; flex-direction: column; gap: 12px; align-self: stretch; min-height: 0; overflow-y: auto; }
+.side::-webkit-scrollbar { width: 0; }       /* hide the scrollbar track so it does not look clunky */
 
-/* Each day button: no default button look, stacked content, centered. */
-.day {
-  flex: 1;                                   /* all days share the width equally */
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 12px 8px;
-  background: transparent; border: 1px solid transparent; border-radius: 16px;
-  color: inherit; font: inherit; cursor: pointer; /* use the page text color and font, show a hand cursor */
-  opacity: 0.7;                              /* inactive days are dimmer */
-  transition: all 0.2s;                      /* smooth hover and select changes */
-}
-.day:hover { opacity: 1; background: rgba(255,255,255,0.1); } /* highlight on hover */
-
-/* The selected day looks like a glass pill. */
-.day.active { opacity: 1; background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.35); font-weight: 600; }
-
-.day-temp { font-size: 22px; }   /* the day's high temperature */
-.day-icon { font-size: 20px; }   /* the condition emoji */
-.day-name { font-size: 14px; }   /* "Friday" */
-
-
+/* The main location card. */
+.main-card { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.card-location { font-size: 16px; }                                       /* "📍 Ashta, IN" */
+.card-temp { font-size: 56px; font-weight: 300; line-height: 1.05; }      /* the big temperature */
+.card-feels { font-size: 14px; opacity: 0.8; }                            /* "Feels like 21°" */
+.card-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; opacity: 0.9; } /* wind, humidity, UV */
+.card-alert { background: rgba(255, 190, 60, 0.25); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
 
 /* Holds the curve and the weekday row; stacked vertically, spans both grid columns. */
 .bottom { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
 
 /* The curve area: full width, fixed height, "relative" so the dot can be positioned inside it. */
-.curve { position: relative; width: 100%; height: 90px; }
+.curve { position: relative; width: 100%; height: 100px; }
 
 /* The SVG fills the area; overflow visible stops the line's glow from being clipped. */
 .curve-svg { width: 100%; height: 100%; overflow: visible; }
@@ -79,15 +81,25 @@
   transform: translate(-50%, -50%);
   transition: left 0.4s ease, top 0.4s ease;
 }
-/* Right column: the main card on top, the saved-city cards stacked underneath. */
-/* Right column: the main card on top, the city cards below. */
-.side {
-  display: flex; flex-direction: column; gap: 12px;  /* stack with space between */
-  align-self: stretch;                               /* take the full height of the top row */
-  width: 100%;                                       /* fill the 320px grid column */
-  min-height: 0;                                     /* lets it shrink inside the grid */
-  overflow-y: auto;
-    padding-bottom: 4px;   /* stops the last card's border being cut off */                                  /* scroll inside when cards don't fit */
+
+/* The weekday row: seven equal buttons. */
+.week { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+
+/* Each day button: no default button look, stacked content, centered. */
+.day {
+  flex: 1;                                   /* all days share the width equally */
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 8px;
+  background: transparent; border: 1px solid transparent; border-radius: 16px;
+  color: inherit; font: inherit; cursor: pointer; /* use the page text color and font, show a hand cursor */
+  opacity: 0.7;                              /* inactive days are dimmer */
+  transition: all 0.2s;                      /* smooth hover and select changes */
 }
-/* Hide the scrollbar track so it doesn't look clunky on the glass design. */
-.side::-webkit-scrollbar { width: 0; }
+.day:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); } /* highlight on hover */
+
+/* The selected day looks like a glass pill. */
+.day.active { opacity: 1; background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); font-weight: 600; }
+
+.day-temp { font-size: 22px; }   /* the day's high temperature */
+.day-icon { font-size: 20px; }   /* the condition emoji */
+.day-name { font-size: 14px; }   /* "Friday" */
