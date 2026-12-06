@@ -24,7 +24,7 @@ function SearchBar(): React.JSX.Element {
     <div className="search">
       <input
         className="search-input"
-        placeholder="Search a city…"
+        placeholder="Search a city or state…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}                      // update the text on every key press
         onKeyDown={(e) => {
@@ -44,14 +44,15 @@ function SearchBar(): React.JSX.Element {
         <div className="search-results">
           {hits.map((h) => (
             <button key={makeCityId(h)} className="search-row" onClick={() => choose(h)}>
-              <span>{h.name}, {h.country}</span>
+              {/* "Indore, Madhya Pradesh, IN": the state is left out when we do not know it. */}
+              <span>{[h.name, h.state, h.country].filter(Boolean).join(', ')}</span>
               <span className="search-pop">{h.population.toLocaleString('en-US')}</span>
             </button>
           ))}
         </div>
       )}
       {query.trim().length >= 2 && hits.length === 0 && (
-        <div className="search-results search-empty">No city found</div>
+        <div className="search-results search-empty">No city or state found</div>
       )}
     </div>
   )
