@@ -1,5 +1,4 @@
-
-import { useEffect, useRef, useState } from 'react'         // React hooks
+import { useEffect, useMemo, useRef, useState } from 'react' // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
@@ -67,7 +66,7 @@ function nearestCity(lat: number, lng: number): WorldCity {
   return best
 }
 
-// One label on the globe: used for saved cities, big cities and the clicked city.
+// One label on the globe: used for the active saved city, big cities and the previewed city.
 interface LabelItem {
   id?: string      // only saved cities have an id
   name: string
@@ -77,20 +76,44 @@ interface LabelItem {
   size: number
 }
 
+// A spot where the one-time ripple plays.
+interface Pulse {
+  lat: number
+  lng: number
+}
+
 // Camera altitude below this number counts as "zoomed in".
 const NEAR_ALTITUDE = 0.45
+
+// How long the ripple plays after a city is chosen (milliseconds), then it stops completely.
+const PULSE_MS = 2400
 
 function EarthGlobe(): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)         // the <div> that holds the 3D canvas
   const globeRef = useRef<GlobeInstance | null>(null)       // the globe object, shared between effects
 
   const [zoomLevel, setZoomLevel] = useState<'far' | 'near'>('far') // changes only when the threshold is crossed
-  const [picked, setPicked] = useState<WorldCity | null>(null)      // the city the user clicked (drives the Save chip)
+  const [pulse, setPulse] = useState<Pulse | null>(null)            // where the short ripple plays, or null for none
 
-  // Saved cities, which one is active, and the actions that change them.
-  const { savedCities, activeCityId, setActiveCity, addCity, setPreviewCity } = useLocations()
+  // Saved cities, the active one, the previewed one, and the actions that change them.
+  const { savedCities, activeCityId, previewCity, setActiveCity, addCity, setPreviewCity } = useLocations()
 
-  // EFFECT 1: runs once. Creates the globe, the dots layer and the click handler.
+  // The previewed city as a full record with population (for the chip). Recomputed only when the preview changes.
+  const picked: WorldCity | null = useMemo(() => {
+    if (!previewCity) return null                           // nothing previewed, so no chip
+    const found = worldCities.find((c) => c.lat === previewCity.lat && c.lng === previewCity.lon)
+    return (
+      found ?? {                                            // fallback if the exact record isn't found
+        name: previewCity.name,
+        country: previewCity.country ?? '',
+        lat: previewCity.lat,
+        lng: previewCity.lon,
+        population: 0
+      }
+    )
+  }, [previewCity])
+
+  // EFFECT 1: runs once. Creates the globe and all settings that never change.
   useEffect(() => {
     const container = containerRef.current
     if (!container) return // nothing to draw into yet
@@ -111,11 +134,17 @@ function EarthGlobe(): React.JSX.Element {
       .particleAltitude(0.002)          // just above the surface
       .particlesSize(0.2)               // small dots
       .particlesColor(() => '#a9c8ee')  // soft blue-grey, less glaring
-      // Clicking the globe: find the nearest city, show its chip, and preview its weather.
+      // Ripple settings (the data is set by the pulse effect below).
+      .ringLat((d) => (d as Pulse).lat)
+      .ringLng((d) => (d as Pulse).lng)
+      .ringColor(() => '#ffffff')
+      .ringMaxRadius(1.2)
+      .ringPropagationSpeed(1.2)
+      .ringRepeatPeriod(1000)
+      // Clicking the globe: preview the nearest city. The chip, label and weather all follow the store.
       .onGlobeClick(({ lat, lng }) => {
         const city = nearestCity(lat, lng)   // the closest city to the click
-        setPicked(city)                      // local: shows the Save chip
-        setPreviewCity({ name: city.name, country: city.country, lat: city.lat, lon: city.lng }) // global: the weather follows it
+        setPreviewCity({ name: city.name, country: city.country, lat: city.lat, lon: city.lng })
       })
       // Let clicks pass through the dots and the plain name labels, so they reach the globe underneath.
       .pointerEventsFilter((obj, data) => {
@@ -156,54 +185,49 @@ function EarthGlobe(): React.JSX.Element {
     }
   }, [setPreviewCity]) // the store action never changes, so this still runs only once
 
-  // EFFECT 2: dots, saved-city pins, labels and ripples. Re-runs when cities, selection, zoom or the clicked city change.
+  // EFFECT 2: the saved-city pins. Small, static, no labels, no animation.
+  useEffect(() => {
+    const globe = globeRef.current
+    if (!globe) return // the globe isn't ready yet
+
+    const isActive = (d: object): boolean => (d as CityRef).id === activeCityId
+
+    globe
+      .pointsData(savedCities)                                          // one small pin per saved city
+      .pointLat((d) => (d as CityRef).lat)
+      .pointLng((d) => (d as CityRef).lon)
+      .pointAltitude(0.002)
+      .pointRadius((d) => (isActive(d) ? 0.07 : 0.05))                  // the active pin is a bit bigger
+      .pointColor((d) => (isActive(d) ? '#ffffff' : '#ffd36b'))         // active = white, others = gold
+      .pointLabel((d) => `<b>${(d as CityRef).name}</b>`)               // name appears only on hover
+      .onPointClick((d) => setActiveCity((d as CityRef).id))            // clicking a pin selects it (and clears the preview)
+  }, [savedCities, activeCityId, setActiveCity])
+
+  // EFFECT 3: the city dots and the few name labels. Re-runs when the zoom level, selection or preview change.
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return // the globe isn't ready yet
 
     const near = zoomLevel === 'near'                                   // are we zoomed in?
-    const isActive = (d: object): boolean => (d as CityRef).id === activeCityId
+    const active = savedCities.find((c) => c.id === activeCityId)       // the active saved city, if any
 
-    // Build the list of labels to show.
     const labels: LabelItem[] = []
-    const savedNames = new Set(savedCities.map((c) => c.name))          // avoid a second label on a saved city
-    if (near) {
+        if (near) {
+      const savedNames = new Set(savedCities.map((c) => c.name.toLowerCase())) // names that already have a pin
       for (const c of bigCities) {                                      // big, well-spread cities get a name when zoomed in
-        if (!savedNames.has(c.name)) {
-          labels.push({ name: c.name, lat: c.lat, lng: c.lng, color: '#cfe3ff', size: 0.18 })
-        }
+        if (savedNames.has(c.name.toLowerCase())) continue              // a saved city already has its pin, so no label on top of it
+        labels.push({ name: c.name, lat: c.lat, lng: c.lng, color: '#cfe3ff', size: 0.18 })
       }
     }
-    for (const c of savedCities) {                                      // saved cities: always the active one, all when near
-      if (near || c.id === activeCityId) {
-        labels.push({
-          id: c.id, name: c.name, lat: c.lat, lng: c.lon,
-          color: c.id === activeCityId ? '#ffffff' : '#ffe9b0',
-          size: near ? 0.2 : 0.4
-        })
-      }
+    if (active) {                                                       // ONLY the active saved city gets a name
+      labels.push({ id: active.id, name: active.name, lat: active.lat, lng: active.lon, color: '#ffffff', size: near ? 0.2 : 0.4 })
     }
-    if (picked) {                                                       // the clicked city always gets a bright label
+    if (picked) {                                                       // the previewed city gets a bright label
       labels.push({ name: picked.name, lat: picked.lat, lng: picked.lng, color: '#7fe3ff', size: 0.5 })
     }
 
-    // Ripples: the active saved city and the clicked city.
-    const rings = [
-      ...savedCities.filter((c) => c.id === activeCityId).map((c) => ({ lat: c.lat, lng: c.lon })),
-      ...(picked ? [{ lat: picked.lat, lng: picked.lng }] : [])
-    ]
-
     globe
       .particlesData([near ? denseCities : mediumCities])               // zoomed in = 100k+ cities, zoomed out = 500k+
-      // Pins for saved cities only (a handful, so each can be clicked).
-      .pointsData(savedCities)
-      .pointLat((d) => (d as CityRef).lat)
-      .pointLng((d) => (d as CityRef).lon)
-      .pointAltitude(0.01)
-      .pointRadius((d) => (isActive(d) ? 0.12 : 0.08))                  // small pins; the active one is a bit bigger
-      .pointColor((d) => (isActive(d) ? '#ffffff' : '#ffd36b'))         // active = white, others = gold
-      .pointLabel((d) => `<b>${(d as CityRef).name}</b>`)               // hover tooltip
-      // Labels.
       .labelsData(labels)
       .labelLat((d) => (d as LabelItem).lat)
       .labelLng((d) => (d as LabelItem).lng)
@@ -211,86 +235,81 @@ function EarthGlobe(): React.JSX.Element {
       .labelSize((d) => (d as LabelItem).size)
       .labelColor((d) => (d as LabelItem).color)
       .labelDotRadius(0)                                                // the pin or dot already marks the spot
-      .labelResolution(2)                                               // lighter text rendering (was 3)
+      .labelResolution(2)                                               // lighter text rendering
       .labelAltitude(0.012)                                             // sit just above the surface
-      // Ripples.
-      .ringsData(rings)
-      .ringLat((d) => (d as { lat: number }).lat)
-      .ringLng((d) => (d as { lng: number }).lng)
-      .ringColor(() => '#ffffff')
-      .ringMaxRadius(1.2)
-      .ringPropagationSpeed(1.2)
-      .ringRepeatPeriod(1600)
-      // Clicking a saved pin or label selects it and clears the clicked-city highlight.
-      // setActiveCity also clears the weather preview in the store.
-      .onPointClick((d) => {
-        setPicked(null)
-        setActiveCity((d as CityRef).id)
-      })
       .onLabelClick((d) => {
         const item = d as LabelItem
-        if (item.id) {
-          setPicked(null)
-          setActiveCity(item.id)
-        }
+        if (item.id) setActiveCity(item.id)                             // only the saved city's label is clickable
       })
-  }, [savedCities, activeCityId, setActiveCity, zoomLevel, picked])     // re-run when any of these change
+  }, [savedCities, activeCityId, zoomLevel, picked, setActiveCity])
 
-  // EFFECT 3: fly to the active saved city when it changes.
+  // EFFECT 4: fly to the active saved city when it changes (drawer click, pin click, Save, remove).
   useEffect(() => {
     const globe = globeRef.current
     const active = savedCities.find((c) => c.id === activeCityId)
     if (!globe || !active) return
     globe.controls().autoRotate = false                                 // stop spinning once a city is chosen
     globe.pointOfView({ lat: active.lat, lng: active.lon, altitude: 0.7 }, 1200) // 1.2 s smooth move
+    setPulse({ lat: active.lat, lng: active.lon })                      // play the ripple once
   }, [activeCityId]) // only when the selection changes. savedCities is read but is not a trigger, on purpose
 
-  // EFFECT 4: fly to the clicked city.
+  // EFFECT 5: fly to the previewed city (globe click or drawer search result).
   useEffect(() => {
     const globe = globeRef.current
-    if (!globe || !picked) return
+    if (!globe || !previewCity) return
     globe.controls().autoRotate = false
-    globe.pointOfView({ lat: picked.lat, lng: picked.lng, altitude: 0.5 }, 1000)
-  }, [picked])
+    globe.pointOfView({ lat: previewCity.lat, lng: previewCity.lon, altitude: 0.5 }, 1000)
+    setPulse({ lat: previewCity.lat, lng: previewCity.lon })            // play the ripple once
+  }, [previewCity])
 
-  // If the clicked city is already saved (same name), remember that saved city.
+  // EFFECT 6: draws the ripple while "pulse" is set, then switches it off after PULSE_MS so nothing keeps animating.
+  useEffect(() => {
+    const globe = globeRef.current
+    if (!globe) return
+    globe.ringsData(pulse ? [pulse] : [])                               // one ripple, or none
+    if (!pulse) return                                                  // nothing to switch off
+    const timer = setTimeout(() => setPulse(null), PULSE_MS)            // stop the ripple after a moment
+    return () => clearTimeout(timer)                                    // a new pulse cancels the old timer
+  }, [pulse])
+
+  // If the previewed city is already saved (same name), remember that saved city.
   const savedMatch = picked
     ? savedCities.find((c) => c.name.toLowerCase() === picked.name.toLowerCase())
     : undefined
 
   // Runs when the user presses Save (or Open) on the chip.
   const handleSave = (): void => {
-    if (!picked) return                                   // nothing is picked, so nothing to do
+    if (!picked) return                                   // nothing is previewed, so nothing to do
     if (savedMatch) {
       setActiveCity(savedMatch.id)                        // already saved: just select it
     } else {
-      // Build a unique id from the city's name, country and position.
+      // Build a unique id from the city's name, country and position (same recipe as the drawer).
       const id = `${picked.name}-${picked.country}-${picked.lat}-${picked.lng}`
         .toLowerCase()
         .replace(/\s+/g, '-')                             // spaces become dashes
       addCity({ id, name: picked.name, country: picked.country, lat: picked.lat, lon: picked.lng }) // the store calls longitude "lon"
-      setActiveCity(id)                                   // and make it the active city
+      setActiveCity(id)                                   // make it active (this also clears the preview)
     }
-    setPicked(null)                                       // close the chip
   }
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
-      {/* The chip at the bottom: shows the clicked city with Save / Open and a close button. */}
+      {/* The chip at the bottom: shows the previewed city with Save / Open and a close button. */}
       {picked && (
         <div
           style={{
             position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 10,
             display: 'flex', alignItems: 'center', gap: 12,           // text and buttons in one row
             padding: '8px 10px 8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
-            background: 'rgba(10, 20, 40, 0.75)',                     // more solid instead of a heavy blur
+            background: 'rgba(10, 20, 40, 0.75)',                     // solid-ish instead of a heavy blur
             border: '1px solid rgba(255, 255, 255, 0.18)'
           }}
         >
           <span>
-            {picked.name}, {picked.country} · {picked.population.toLocaleString('en-US')} people
+            {picked.name}, {picked.country}
+            {picked.population > 0 ? ` · ${picked.population.toLocaleString('en-US')} people` : ''}
           </span>
           <button
             onClick={handleSave}
@@ -302,14 +321,11 @@ function EarthGlobe(): React.JSX.Element {
             {savedMatch ? 'Open' : 'Save'}
           </button>
           <button
-            onClick={() => {
-              setPicked(null)        // close the chip
-              setPreviewCity(null)   // and go back to the saved city's weather
-            }}
+            onClick={() => setPreviewCity(null)}                      // close the chip and return to the saved city's weather
             aria-label="Close"
             style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 18, padding: '0 6px' }}
           >
-            ×
+        
           </button>
         </div>
       )}
