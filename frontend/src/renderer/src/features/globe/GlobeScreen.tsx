@@ -11,6 +11,12 @@ interface GlobeScreenProps {
   weather: WeatherResponse
 }
 
+// Rounds to a whole number: 22.5 -> 23 (the real data is untouched, only the display is rounded).
+const whole = (n: number): number => Math.round(n)
+
+// Rounds to one decimal: 0.64 -> 0.6 (used for the UV index).
+const oneDecimal = (n: number): number => Math.round(n * 10) / 10
+
 function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi() // which day is picked + how to change it
 
@@ -19,6 +25,10 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   const condition = isToday ? weather.current.condition : day.condition
   const icon = getTheme(condition.code, condition.isDay).icon // emoji for the condition
   const unit = weather.units.temperature                 // "C"
+
+  // Show "Ashta, IN"; if there is no country, show only the name; if there is no name, show the coordinates.
+  const place = [weather.location.name, weather.location.country].filter(Boolean).join(', ')
+  const placeLabel = place || `${weather.location.lat}, ${weather.location.lon}`
 
   return (
     <div className="globe-screen">
@@ -31,9 +41,9 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
       <div className="globe-overlay">
         {/* LEFT PANEL: details of the shown city and the picked day. */}
         <aside className="panel glass-dark panel-left">
-          <div className="panel-location">📍 {weather.location.name}, {weather.location.country}</div>
+          <div className="panel-location">📍 {placeLabel}</div>
           <div className="panel-temp">
-            {isToday ? weather.current.temperature : day.tempMax}°{unit}
+            {whole(isToday ? weather.current.temperature : day.tempMax)}°{unit}
           </div>
           <div className="panel-headline">
             {icon} {isToday ? weather.current.headline : day.headline}
@@ -41,9 +51,9 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
           <p className="panel-summary">{isToday ? weather.current.summary : day.summary}</p>
 
           <div className="panel-stats">
-            <span>💨 {weather.current.windSpeed} {weather.units.speed}</span>
-            <span>💧 {weather.current.humidity}%</span>
-            <span>☀️ UV {weather.current.uvIndex}</span>
+            <span>💨 {whole(weather.current.windSpeed)} {weather.units.speed}</span>
+            <span>💧 {whole(weather.current.humidity)}%</span>
+            <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
           </div>
 
           {/* Alert chip: only appears when the data contains at least one alert. */}
@@ -63,7 +73,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
             >
               <span className="forecast-day">{weekdayName(d.date)}</span>
               <span className="forecast-icon">{getTheme(d.condition.code, true).icon}</span>
-              <span className="forecast-temps">{d.tempMax}° / {d.tempMin}°</span>
+              <span className="forecast-temps">{whole(d.tempMax)}° / {whole(d.tempMin)}°</span>
             </button>
           ))}
         </aside>

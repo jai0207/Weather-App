@@ -41,3 +41,4 @@
 .forecast-row:hover { background: rgba(255, 255, 255, 0.1); }
 .forecast-row.active { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); font-weight: 600; }
 .forecast-temps { opacity: 0.9; }
+.forecast-temps { min-width: 76px; text-align: right; } /* every row's temperature column has the same width, so the icons line up */

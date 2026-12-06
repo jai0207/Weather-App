@@ -91,7 +91,16 @@ function App(): React.JSX.Element {
     withTimeout(fetchWeather(place.lat, place.lon, 'metric', place.name, place.country), REQUEST_TIMEOUT_MS)
       .then((data) => {
         if (cancelled) return // a newer request replaced this one
-        setWeather(data)      // show the new city's weather
+        // show the new city's weather
+                // The backend may not send a place name, so use the name we asked for.
+        setWeather({
+          ...data,
+          location: {
+            ...data.location,
+            name: place.name,                                // the city we requested
+            country: place.country ?? data.location.country  // our country code, or the backend's if we have none
+          }
+        })// show the new city's weather
         setStatus('ready')    // loading is over
         selectDay(0)          // go back to "today" so the hero text matches
       })
