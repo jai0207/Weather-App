@@ -15,12 +15,12 @@
 /* ...except on the panels themselves, which stay clickable. */
 .panel { pointer-events: auto; width: 260px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 
-/* Dark glass: translucent navy + blur, readable on top of a bright globe. */
+/* Dark panel: nearly solid navy, with NO backdrop-filter. Blurring the live globe behind a panel
+   is very expensive for the graphics card and was the main cause of lag. */
 .glass-dark {
-  background: rgba(10, 20, 40, 0.55);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 20px;
+  background: rgba(10, 20, 40, 0.82);              /* mostly opaque, so text stays readable without a blur */
+  border: 1px solid rgba(255, 255, 255, 0.18);     /* thin light edge */
+  border-radius: 20px;                             /* rounded corners */
 }
 
 /* Left panel text. */
