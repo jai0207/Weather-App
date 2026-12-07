@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'            // React hooks
+import { useEffect, useRef, useState } from 'react'    // React hooks
 import { fetchWeather } from './api/weatherApi'        // our API client
 import type { WeatherResponse } from './api/types'     // contract type
+import { useFreshness } from './state/freshness'       // remembers when the weather arrived
 import { useLocations, type PreviewCity } from './state/locations' // saved cities, active city, preview city
 import { useWeatherUi } from './state/weatherUi'       // lets us reset the selected day
 import { useView } from './state/view'                 // which screen is showing
@@ -15,6 +16,15 @@ type Status = 'loading' | 'ready' | 'error'
 
 // If the server has not answered after 10 seconds, we give up and show an error.
 const REQUEST_TIMEOUT_MS = 10_000
+
+// Weather older than this (10 minutes) is refreshed quietly in the background.
+const REFRESH_MS = 10 * 60 * 1000
+
+// How often we check whether the weather has become old (once a minute).
+const CHECK_MS = 60 * 1000
+
+// If a background refresh fails, wait at least this long (2 minutes) before trying again.
+const RETRY_GAP_MS = 2 * 60 * 1000
 
 // Wraps a promise so it fails with a clear message if it takes longer than "ms" milliseconds.
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -64,11 +74,17 @@ function App(): React.JSX.Element {
   // Pressing Retry increases this number, which makes the effect below run again.
   const [attempt, setAttempt] = useState(0)
 
+  // The timer increases this number when the weather is old, which also makes the effect run again.
+  const [refreshTick, setRefreshTick] = useState(0)
+
   // Saved cities, the active saved city, and the city clicked on the globe (if any).
   const { savedCities, activeCityId, previewCity } = useLocations()
 
   // Only the action we need; used to jump back to "today" when the city changes.
   const selectDay = useWeatherUi((state) => state.selectDay)
+
+  // Records the time every answer arrives, for the "Updated 3 min ago" label.
+  const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)
 
   // Which screen is showing.
   const view = useView((state) => state.view)
@@ -76,6 +92,31 @@ function App(): React.JSX.Element {
   // The name shown in the messages ("Loading Pune…"). Clicked city wins, like in the effect.
   const placeName = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
 
+  // The timer sets this to true right before it asks for a refresh, so the effect knows to stay quiet.
+  const quietRef = useRef(false)
+
+  // The place the last request was for, so a quiet refresh never hides a real city change.
+  const lastKeyRef = useRef('')
+
+  // When the timer last asked for a refresh (used to space out retries after a failure).
+  const lastTryRef = useRef(0)
+
+  // TIMER: once a minute, check whether the weather is old; if so, ask for a quiet refresh.
+  useEffect(() => {
+    const id = setInterval(() => {
+      const last = useFreshness.getState().updatedAt              // when the weather last arrived
+      const now = Date.now()
+      if (last === null) return                                   // nothing loaded yet
+      if (now - last < REFRESH_MS) return                         // still fresh
+      if (now - lastTryRef.current < RETRY_GAP_MS) return         // we tried very recently: wait a little
+      lastTryRef.current = now
+      quietRef.current = true                                     // tell the effect this one is a background refresh
+      setRefreshTick((n) => n + 1)                                // and run it
+    }, CHECK_MS)
+    return () => clearInterval(id)                                // stop the timer when the app closes
+  }, [])
+
+  // LOADER: runs when the shown city changes, on Retry, and on every quiet refresh.
   useEffect(() => {
     // The full object for the active saved city (with lat/lon).
     const saved = savedCities.find((c) => c.id === activeCityId)
@@ -91,7 +132,13 @@ function App(): React.JSX.Element {
       return
     }
 
-    setStatus('loading') // a new request is starting
+    // A refresh is quiet only if the timer asked for it AND the city did not change at the same moment.
+    const key = `${place.lat},${place.lon}`
+    const quiet = quietRef.current && key === lastKeyRef.current
+    quietRef.current = false
+    lastKeyRef.current = key
+
+    if (!quiet) setStatus('loading') // a quiet refresh shows no "Loading" chip
 
     // If the user clicks another city before this request finishes, we ignore the old answer.
     let cancelled = false
@@ -108,11 +155,13 @@ function App(): React.JSX.Element {
             country: place.country ?? data.location.country  // our country code, or the backend's if we have none
           }
         })
-        setStatus('ready')    // loading is over
-        selectDay(0)          // go back to "today" so the hero text matches
+        setStatus('ready')          // loading is over
+        setUpdatedAt(Date.now())    // remember when this answer arrived
+        if (!quiet) selectDay(0)    // a new city goes back to "today"; a quiet refresh keeps the selected day
       })
       .catch((error: unknown) => {
         if (cancelled) return // an outdated request failed: nobody cares
+        if (quiet) return     // a failed background refresh stays silent: the old weather stays on screen
         setStatus('error')    // keep the old weather on screen and show a message
         setErrorText(error instanceof Error ? error.message : 'Something went wrong')
       })
@@ -121,7 +170,7 @@ function App(): React.JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [activeCityId, savedCities, previewCity, selectDay, attempt]) // re-run when the shown city changes or Retry is pressed
+  }, [activeCityId, savedCities, previewCity, selectDay, setUpdatedAt, attempt, refreshTick]) // re-run on a city change, Retry or a quiet refresh
 
   // Retry button: bumping "attempt" re-runs the effect above.
   const retry = (): void => setAttempt((n) => n + 1)

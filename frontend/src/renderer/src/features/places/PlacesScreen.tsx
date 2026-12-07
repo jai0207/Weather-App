@@ -7,6 +7,7 @@ import { countryName } from '../../utils/country'        // "IN" -> "India"
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
 import { placeLabel, whole } from '../../utils/weatherView' // display helpers
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
+import UpdatedLabel from '../shell/UpdatedLabel'         // "Updated 3 min ago"
 import CityPager from './CityPager'                      // the 01 02 03 pager
 import './places.css'                                    // styles for this screen
 
@@ -50,13 +51,14 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
         {bigName}
       </div>
 
-      {/* The text block: city, condition, summary and the button that opens the globe. */}
+      {/* The text block: city, condition, summary, the update time and the button that opens the globe. */}
       <div className="places-info">
         <span className="places-country">{cityLine}</span>
         <h1 className="places-condition">
           {theme.icon} {weather.current.headline}
         </h1>
         <p className="places-summary">{weather.current.summary}</p>
+        <UpdatedLabel isStale={weather.meta?.isStale} />
 
         {/* The globe flies to the shown city on its own when it opens (it follows the active or previewed city). */}
         <button className="uncover-btn" onClick={() => setView('globe')}>

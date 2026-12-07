@@ -7,6 +7,7 @@ import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/u
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
 import CityList from '../cities/CityList'                // the saved-city cards
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
+import UpdatedLabel from '../shell/UpdatedLabel'         // "Updated 3 min ago"
 import TemperatureCurve from './TemperatureCurve'        // the curve component
 import './dashboard.css'                                 // the styles for this screen
 
@@ -41,6 +42,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
         <span className="hero-tag">{name ? `Welcome, ${name}` : 'Weather Forecast'}</span>
         <h1 className="hero-title">{isToday ? weather.current.headline : day.headline}</h1>
         <p className="hero-summary">{isToday ? weather.current.summary : day.summary}</p>
+        <UpdatedLabel isStale={weather.meta?.isStale} />
 
         {/* The next hours: hidden when the backend sent no hourly data. */}
         {hours.length > 0 && (

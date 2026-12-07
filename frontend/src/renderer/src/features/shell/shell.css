@@ -21,3 +21,6 @@
 
 /* The area for the current screen. "relative" lets the loading chips sit on top of it. */
 .shell-main { position: relative; flex: 1; min-width: 0; }
+
+/* The small "Updated 3 min ago" text under the summary. */
+.updated-label { align-self: flex-start; font-size: 12px; opacity: 0.7; }
