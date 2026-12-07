@@ -1,0 +1,30 @@
+# Runs the frontend tests on every push to main and on every pull request.
+name: Frontend tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest        # a fresh Linux machine, provided by GitHub for free
+    defaults:
+      run:
+        working-directory: frontend   # every command below runs inside the frontend folder
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the libraries
+        run: npm ci --ignore-scripts   # skips the big Electron download, which the tests do not need
+
+      - name: Run the tests
+        run: npm test

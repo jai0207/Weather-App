@@ -1,5 +1,6 @@
 import { useEffect } from 'react'                        // React hook
 import type { SavedCity } from '../../state/locations'   // one saved city
+import { pagerWindow } from '../../utils/pagerWindow'    // which numbers to show
 
 // How many numbers are visible at once. With more cities, the row slides along with the current one.
 const MAX_VISIBLE = 6
@@ -35,9 +36,8 @@ function CityPager({ cities, activeIndex, onSelect }: CityPagerProps): React.JSX
   if (cities.length === 0) return null                                 // nothing to show
 
   // The window of numbers: centered on the active city, never past either end of the list.
-  const wanted = (activeIndex < 0 ? 0 : activeIndex) - 2
-  const start = Math.max(0, Math.min(wanted, cities.length - MAX_VISIBLE))
-  const visible = cities.slice(start, start + MAX_VISIBLE)
+  const { start, end } = pagerWindow(cities.length, activeIndex, MAX_VISIBLE)
+  const visible = cities.slice(start, end)
 
   return (
     <div className="pager" aria-label="Saved cities">

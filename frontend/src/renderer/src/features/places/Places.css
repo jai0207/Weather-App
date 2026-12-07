@@ -3,9 +3,18 @@
   position: relative; height: 100%; overflow: hidden; color: #fff;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 28px;
   padding: 40px 48px;
+  isolation: isolate;                          /* keeps the blend effect of the big name inside this screen */
 }
 
-/* The weather glow sits at the back; the content above it is lifted by z-index. */
+/* The photo fills the whole screen behind everything and fades in when it has loaded. */
+.places-photo {
+  position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%;
+  object-fit: cover;                           /* fill the screen without stretching the picture */
+  opacity: 0; transition: opacity 0.9s ease; pointer-events: none;
+}
+.places-photo.visible { opacity: 1; }
+
+/* The weather glow sits above the photo; the content above it is lifted by z-index. */
 .places .weather-tint {
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
   transition: box-shadow 0.8s ease, background-color 0.8s ease;
@@ -14,16 +23,20 @@
 /* A dark gradient that rises from the bottom edge, so the text always has contrast. */
 .places-shade {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 55%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 40%, rgba(0, 0, 0, 0.12) 100%);
 }
 
-/* The huge faded name. clamp(min, preferred, max) scales it with the window width. */
+/* The huge faded name. The font size is set from the code, so long names still fit. */
 .places-bigname {
   position: absolute; left: 0; right: 0; top: 14%; z-index: 1; pointer-events: none;
   text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden;
-  font-size: clamp(64px, 12vw, 200px); font-weight: 600; letter-spacing: 0.08em; line-height: 1;
-  color: rgba(255, 255, 255, 0.22);            /* see-through white, so the scene shows through the letters */
+  font-weight: 600; letter-spacing: 0.08em; line-height: 1;
+  color: rgba(255, 255, 255, 0.55);            /* the letters brighten the photo behind them, like frosted glass */
+  mix-blend-mode: overlay;
 }
+
+/* The picture credit, small and quiet in the top right corner. */
+.places-credit { position: absolute; top: 14px; right: 18px; z-index: 2; font-size: 11px; opacity: 0.55; }
 
 /* The small text block, lifted above the shade. */
 .places-info { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; max-width: 520px; }

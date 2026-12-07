@@ -1,4 +1,6 @@
+import { useState } from 'react'                         // remembers which photo has finished loading
 import type { WeatherResponse } from '../../api/types'   // the contract type
+import { usePlacePhoto } from '../../hooks/usePlacePhoto' // finds a photo for the shown city
 import { useLocations } from '../../state/locations'     // saved cities + active city + preview city
 import { useSettings } from '../../state/settings'       // the chosen units
 import { useView } from '../../state/view'               // lets the button open the globe
@@ -38,18 +40,43 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
   // The small line above the headline is the CITY ("Shanghai").
   const cityLine = weather.location.name || placeLabel(weather.location)
 
+  // The photo of this place (null while loading, or when none exists).
+  const photo = usePlacePhoto(cityLine, weather.location.country)
+
+  // The address of the photo that has finished downloading. We only fade it in once it is fully loaded,
+  // so the screen never shows a half-drawn picture.
+  const [loadedUrl, setLoadedUrl] = useState('')
+  const photoReady = photo !== null && loadedUrl === photo.url
+
+  // Long names ("United Kingdom") get a smaller font so they never get cut off at the edges.
+  const bigFontSize = `clamp(48px, min(12vw, ${100 / Math.max(bigName.length, 6)}vw), 200px)`
+
   return (
+    // The gradient stays as the base layer: it shows while the photo loads and when there is no photo.
     <div className="places" style={{ background: theme.background }}>
-      {/* The weather glow around the edges (behind everything). */}
+      {/* LAYER 1: the photo of the place, fading in once loaded. */}
+      {photo && (
+        <img
+          className={photoReady ? 'places-photo visible' : 'places-photo'}
+          src={photo.url}
+          alt=""                                                  // decoration only
+          onLoad={() => setLoadedUrl(photo.url)}                  // mark it ready to fade in
+        />
+      )}
+
+      {/* LAYER 2: the weather glow around the edges. */}
       <WeatherTint code={condition.code} isDay={condition.isDay} />
 
-      {/* A dark fade at the bottom so the small text stays readable on bright scenes. */}
+      {/* LAYER 3: a dark fade so the small text stays readable on bright photos. */}
       <div className="places-shade" />
 
-      {/* The huge, faded country name. */}
-      <div className="places-bigname" aria-hidden="true">
+      {/* The huge, faded country name; the photo shows through the letters. */}
+      <div className="places-bigname" style={{ fontSize: bigFontSize }} aria-hidden="true">
         {bigName}
       </div>
+
+      {/* A small credit for the picture. */}
+      {photoReady && <div className="places-credit">Photo: Wikipedia ({photo.title})</div>}
 
       {/* The text block: city, condition, summary, the update time and the button that opens the globe. */}
       <div className="places-info">
