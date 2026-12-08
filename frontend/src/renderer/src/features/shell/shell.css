@@ -1,26 +1,70 @@
 /* The whole app: sidebar on the left, the current screen filling the rest. */
 .shell { display: flex; height: 100%; background: #000; }
 
-/* The narrow bar with the screen buttons. */
+/* The bar with the screen buttons. Its width animates between the three looks. */
 .sidebar {
-  width: 72px; flex-shrink: 0;                          /* fixed width, never squeezed */
+  box-sizing: border-box; width: 72px; flex-shrink: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0;
   background: rgba(10, 20, 40, 0.95);                   /* nearly solid navy, no blur */
   border-right: 1px solid rgba(255, 255, 255, 0.12);
   z-index: 50;                                          /* stays above the screens */
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+/* Narrow: icons only. */
+.sidebar--rail { width: 72px; }
+
+/* Wide: icons with names. */
+.sidebar--open { width: 208px; align-items: stretch; padding: 20px 12px; }
+
+/* Hidden: no width at all. "visibility: hidden" (after the slide) also takes the buttons out of the Tab order. */
+.sidebar--hidden {
+  width: 0; padding: 20px 0; border-right: 0; visibility: hidden;
+  transition: width 0.2s ease, padding 0.2s ease, visibility 0s linear 0.2s;
 }
 
 /* One round-cornered button. */
 .side-btn {
-  width: 44px; height: 44px; border-radius: 14px;
-  border: 1px solid transparent; background: transparent;
-  font-size: 20px; cursor: pointer; opacity: 0.6;       /* dim until hovered or active */
+  box-sizing: border-box; height: 44px; min-width: 44px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  border: 1px solid transparent; border-radius: 14px; background: transparent;
+  color: #fff; font: inherit; font-size: 20px; cursor: pointer;
+  opacity: 0.6;                                         /* dim until hovered or active */
 }
 .side-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
 .side-btn.active { opacity: 1; background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); }
+
+/* In the wide sidebar the icon and the name sit side by side, aligned to the left. */
+.sidebar--open .side-btn { justify-content: flex-start; padding: 0 12px; }
+
+/* The names only show in the wide sidebar. */
+.side-label { display: none; white-space: nowrap; font-size: 14px; }
+.sidebar--open .side-label { display: inline; }
+
+/* The « / » button at the top is a bit smaller and sits on the right when the sidebar is wide. */
+.side-toggle { font-size: 18px; opacity: 0.5; }
+.sidebar--open .side-toggle { align-self: flex-end; justify-content: center; padding: 0; width: 44px; }
+
+/* The "Hide" button sits at the bottom. */
+.side-hide { margin-top: auto; }
+
+/* The small tab on the left edge while the sidebar is hidden (middle of the window, clear of the panels). */
+.side-reveal {
+  position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60;
+  width: 20px; height: 64px; border: 1px solid rgba(255, 255, 255, 0.2); border-left: 0;
+  border-radius: 0 12px 12px 0; background: rgba(10, 20, 40, 0.85);
+  color: #fff; font-size: 16px; cursor: pointer; opacity: 0.55;
+  transition: width 0.15s ease, opacity 0.15s ease;
+}
+.side-reveal:hover { width: 30px; opacity: 1; }
 
 /* The area for the current screen. "relative" lets the loading chips sit on top of it. */
 .shell-main { position: relative; flex: 1; min-width: 0; }
 
 /* The small "Updated 3 min ago" text under the summary. */
 .updated-label { align-self: flex-start; font-size: 12px; opacity: 0.7; }
+
+/* People who turned animations off in Windows get an instant switch. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .sidebar--hidden, .side-reveal { transition: none; }
+}

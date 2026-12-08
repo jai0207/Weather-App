@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react' // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
-import { countryName } from '../../utils/country'          // "IN" -> "India"
+import type { ConditionCode } from '../../api/types'       // NEW: clear, rain, snow, ...
 import citiesRaw from '../../assets/cities.json'           // the ~34,000 world cities
 import dayTexture from '../../assets/earth/blue-marble.jpg' // satellite photo of Earth
 import bumpTexture from '../../assets/earth/topology.png'   // height map: makes mountains look raised
 import skyTexture from '../../assets/earth/night-sky.png'   // star field behind the globe
+import PlaceCard from './PlaceCard'                         // the card with photo, description and text
+import { createGlobeWeatherEffects, type WeatherEffects } from './globeWeatherEffects' // NEW: clouds + weather particles
 
 // ---------- world city data (built once, when the file loads) ----------
 
@@ -89,9 +91,16 @@ const NEAR_ALTITUDE = 0.45
 // How long the ripple plays after a city is chosen (milliseconds), then it stops completely.
 const PULSE_MS = 2400
 
-function EarthGlobe(): React.JSX.Element {
+// NEW: what GlobeScreen hands to the globe.
+interface EarthGlobeProps {
+  weatherCode: ConditionCode // the weather of the shown city; decides rain, snow or mist over it
+  showEffects?: boolean      // false hides the clouds and particles (for a future setting); default true
+}
+
+function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)         // the <div> that holds the 3D canvas
   const globeRef = useRef<GlobeInstance | null>(null)       // the globe object, shared between effects
+  const effectsRef = useRef<WeatherEffects | null>(null)    // NEW: the clouds + weather particles
 
   const [zoomLevel, setZoomLevel] = useState<'far' | 'near'>('far') // changes only when the threshold is crossed
   const [pulse, setPulse] = useState<Pulse | null>(null)            // where the short ripple plays, or null for none
@@ -99,9 +108,9 @@ function EarthGlobe(): React.JSX.Element {
   // Saved cities, the active one, the previewed one, and the actions that change them.
   const { savedCities, activeCityId, previewCity, setActiveCity, addCity, setPreviewCity } = useLocations()
 
-  // The previewed city as a full record with population (for the chip). Recomputed only when the preview changes.
+  // The previewed city as a full record with population (for the card). Recomputed only when the preview changes.
   const picked: WorldCity | null = useMemo(() => {
-    if (!previewCity) return null                           // nothing previewed, so no chip
+    if (!previewCity) return null                           // nothing previewed, so no card
     const found = worldCities.find((c) => c.lat === previewCity.lat && c.lng === previewCity.lon)
     return (
       found ?? {                                            // fallback if the exact record isn't found
@@ -142,7 +151,7 @@ function EarthGlobe(): React.JSX.Element {
       .ringMaxRadius(1.2)
       .ringPropagationSpeed(1.2)
       .ringRepeatPeriod(1000)
-      // Clicking the globe: preview the nearest city. The chip, label and weather all follow the store.
+      // Clicking the globe: preview the nearest city. The card, label and weather all follow the store.
       .onGlobeClick(({ lat, lng }) => {
         const city = nearestCity(lat, lng)   // the closest city to the click
         setPreviewCity({ name: city.name, country: city.country, lat: city.lat, lon: city.lng })
@@ -159,6 +168,7 @@ function EarthGlobe(): React.JSX.Element {
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
 
     globeRef.current = globe            // remember it for the other effects
+    effectsRef.current = createGlobeWeatherEffects(globe) // NEW: add the drifting clouds and the weather patch
 
     const controls = globe.controls()   // mouse drag / zoom controls
     controls.autoRotate = true          // slow spin until a city is chosen
@@ -180,11 +190,32 @@ function EarthGlobe(): React.JSX.Element {
     return () => {
       controls.removeEventListener('change', onCameraChange)
       observer.disconnect()
+      effectsRef.current?.dispose()     // NEW: remove the clouds and particles first
+      effectsRef.current = null
       globe._destructor()
       container.innerHTML = ''
       globeRef.current = null
     }
   }, [setPreviewCity]) // the store action never changes, so this still runs only once
+
+  // NEW: tell the effects which weather to show (it changes with the city and with the picked forecast day).
+  useEffect(() => {
+    effectsRef.current?.setWeather(weatherCode)
+  }, [weatherCode])
+
+  // NEW: where the weather patch sits: the previewed city if there is one, otherwise the active saved city.
+  const activeSaved = savedCities.find((c) => c.id === activeCityId)
+  const patchLat = previewCity ? previewCity.lat : activeSaved?.lat
+  const patchLng = previewCity ? previewCity.lon : activeSaved?.lon
+  useEffect(() => {
+    const hasPlace = patchLat !== undefined && patchLng !== undefined
+    effectsRef.current?.setPlace(hasPlace ? { lat: patchLat, lng: patchLng } : null)
+  }, [patchLat, patchLng])
+
+  // NEW: show or hide the clouds and particles (a Settings switch can use this later).
+  useEffect(() => {
+    effectsRef.current?.setEnabled(showEffects)
+  }, [showEffects])
 
   // EFFECT 2: the saved-city pins. Small, flat, no labels, no animation.
   useEffect(() => {
@@ -273,7 +304,7 @@ function EarthGlobe(): React.JSX.Element {
     return () => clearTimeout(timer)                                    // a new pulse cancels the old timer
   }, [pulse])
 
-  // Pressing Escape anywhere closes the Save chip and returns to the saved city.
+  // Pressing Escape anywhere closes the card and returns to the saved city.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setPreviewCity(null)
@@ -287,7 +318,7 @@ function EarthGlobe(): React.JSX.Element {
     ? savedCities.find((c) => c.name.toLowerCase() === picked.name.toLowerCase())
     : undefined
 
-  // Runs when the user presses Save (or Open) on the chip.
+  // Runs when the user presses Save (or Open) on the card.
   const handleSave = (): void => {
     if (!picked) return                                   // nothing is previewed, so nothing to do
     if (savedMatch) {
@@ -306,42 +337,15 @@ function EarthGlobe(): React.JSX.Element {
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
-      {/* The chip at the bottom: shows the previewed city with Save / Open and a close button. */}
+      {/* The place card at the bottom. The key gives every place its own card, so a new click replaces the old one cleanly. */}
       {picked && (
-        <div
-          style={{
-            position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 10,
-            display: 'flex', alignItems: 'center', gap: 12,           // text and buttons in one row
-            padding: '8px 10px 8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
-            background: 'rgba(10, 20, 40, 0.75)',                     // solid-ish instead of a heavy blur
-            border: '1px solid rgba(255, 255, 255, 0.18)'
-          }}
-        >
-          <span>
-            {[picked.name, countryName(picked.country)].filter(Boolean).join(', ')}
-            {picked.population > 0 ? ` · ${picked.population.toLocaleString('en-US')} people` : ''}
-          </span>
-          <button
-            onClick={handleSave}
-            style={{
-              padding: '6px 14px', borderRadius: 999, border: 'none', cursor: 'pointer',
-              background: '#ffffff', color: '#0a1428', fontWeight: 600, fontSize: 13
-            }}
-          >
-            {savedMatch ? 'Open' : 'Save'}
-          </button>
-          <button
-            onClick={() => setPreviewCity(null)}                      // close the chip and return to the saved city's weather
-            aria-label="Close"
-            style={{
-              width: 28, height: 28, borderRadius: '50%', cursor: 'pointer',   // a small round button, easy to click
-              background: 'rgba(255, 255, 255, 0.15)', border: 'none',
-              color: '#fff', fontSize: 16, lineHeight: 1
-            }}
-          >
-            ×
-          </button>
-        </div>
+        <PlaceCard
+          key={`${picked.lat},${picked.lng}`}
+          place={picked}
+          isSaved={Boolean(savedMatch)}
+          onSave={handleSave}
+          onClose={() => setPreviewCity(null)}                          // close the card and return to the saved city's weather
+        />
       )}
     </div>
   )

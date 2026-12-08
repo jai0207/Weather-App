@@ -35,7 +35,8 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
     <div className="globe-screen">
       {/* Layer 1: the globe fills the whole window, behind everything. */}
       <div className="globe-layer">
-        <EarthGlobe />
+        {/* The weather code drives the rain, snow or mist patch over the shown city. */}
+        <EarthGlobe weatherCode={condition.code} />
       </div>
 
       {/* The weather glow: above the globe, below the panels. */}

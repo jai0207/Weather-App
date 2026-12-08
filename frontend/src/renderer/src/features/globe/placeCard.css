@@ -1,0 +1,73 @@
+/* The card: bottom center above the globe. Dark and nearly solid (no blur, so the spinning globe stays fast). */
+.pc-card {
+  position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 10;
+  width: min(380px, calc(100% - 48px));                /* never wider than the screen */
+  max-height: calc(100% - 110px);                      /* never taller than the space under the search bar */
+  overflow-x: hidden; overflow-y: auto;                /* long texts scroll inside the card */
+  display: flex; flex-direction: column;
+  background: rgba(10, 20, 40, 0.93); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 20px;
+  color: #fff; animation: pc-in 0.15s ease both;       /* a quick fade-in, no movement */
+}
+@keyframes pc-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* The photo header. The gradient shows when there is no photo. */
+.pc-header { position: relative; flex-shrink: 0; height: 150px; background: linear-gradient(160deg, #1d3b63, #0b1633); }
+.pc-photo {
+  position: absolute; inset: 0; background-size: cover; background-position: center;
+  animation: pc-in 0.4s ease both;                     /* the photo fades in when it has loaded */
+}
+
+/* A dark fade from the bottom, so the name is readable on any photo. */
+.pc-fade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 20, 40, 0.95) 0%, rgba(10, 20, 40, 0) 70%); }
+
+/* The close button in the top right corner. */
+.pc-close {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  border: none; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 18px; line-height: 1;
+}
+.pc-close:hover { background: rgba(0, 0, 0, 0.7); }
+
+/* The name and the country over the bottom of the photo. */
+.pc-title { position: absolute; left: 16px; right: 52px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; }
+.pc-title h2 { font-size: 24px; font-weight: 600; line-height: 1.1; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); }
+.pc-title span { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+
+/* The text area. */
+.pc-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+.pc-desc { font-size: 13px; opacity: 0.75; }
+.pc-desc::first-letter { text-transform: uppercase; }  /* Wikipedia writes "municipality in China" in lower case */
+.pc-extract { font-size: 14px; line-height: 1.55; }
+.pc-about { align-self: flex-start; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+.pc-muted { font-size: 13px; opacity: 0.7; }
+
+/* The English | local language switch. */
+.pc-tabs { display: flex; gap: 6px; }
+.pc-tab {
+  padding: 4px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px; color: #fff;
+  background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); opacity: 0.7;
+}
+.pc-tab.active { background: rgba(255, 255, 255, 0.2); border-color: #fff; opacity: 1; }
+
+/* The source line. */
+.pc-source { font-size: 11px; opacity: 0.65; }
+.pc-source a { color: #9ec7ff; text-decoration: none; }
+.pc-source a:hover { text-decoration: underline; }
+
+/* The bottom row: population on the left, the button on the right. */
+.pc-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pc-people { font-size: 12px; opacity: 0.7; }
+.pc-save {
+  padding: 8px 20px; border-radius: 999px; border: none; cursor: pointer;
+  background: #fff; color: #0a1428; font-weight: 600; font-size: 13px;
+}
+
+/* The grey, shimmering placeholders shown while loading. */
+.pc-skeleton { display: flex; flex-direction: column; gap: 8px; }
+.pc-skel { display: block; height: 12px; border-radius: 6px; }
+.pc-w60 { width: 60%; }
+.pc-w80 { width: 80%; }
+.pc-skel, .pc-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08) 25%, rgba(255, 255, 255, 0.18) 50%, rgba(255, 255, 255, 0.08) 75%);
+  background-size: 200% 100%; animation: pc-shimmer 1.2s linear infinite;
+}
+@keyframes pc-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

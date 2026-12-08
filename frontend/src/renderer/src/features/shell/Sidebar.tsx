@@ -1,10 +1,13 @@
-import { useView, type View } from '../../state/view' // which screen is showing + how to change it
+
+import { useEffect } from 'react'                      // React hook
+import { useView, type View } from '../../state/view'  // which screen is showing + how to change it
+import { useSidebar } from '../../state/sidebar'       // open / rail / hidden state
 import './shell.css'                                   // styles for the sidebar and the page frame
 
 // One button in the sidebar.
 interface NavItem {
   id: View        // which screen the button opens
-  label: string   // text for screen readers and the hover tooltip
+  label: string   // text for the label, the tooltip and screen readers
   icon: string    // an emoji for now; real icons can come later
 }
 
@@ -19,21 +22,74 @@ const ITEMS: NavItem[] = [
 function Sidebar(): React.JSX.Element {
   const { view, setView } = useView() // the current screen and the action that changes it
 
+  // Read each piece of the sidebar state separately, so we only redraw when it changes.
+  const mode = useSidebar((s) => s.mode)
+  const toggleWidth = useSidebar((s) => s.toggleWidth)
+  const toggleHidden = useSidebar((s) => s.toggleHidden)
+  const show = useSidebar((s) => s.show)
+
+  // Ctrl+B (or Cmd+B on a Mac) hides and shows the sidebar from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault() // stop any default action of the key combination
+        toggleHidden()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey) // remove the listener when the sidebar closes
+  }, [toggleHidden])
+
+  const isOpen = mode === 'open'       // wide, with names next to the icons
+  const isHidden = mode === 'hidden'   // fully tucked away
+
   return (
-    <nav className="sidebar">
-      {/* One button per screen; the current one gets the "active" class. */}
-      {ITEMS.map((item) => (
+    <>
+      {/* The sidebar itself. The mode becomes a CSS class that sets its width. */}
+      <nav className={`sidebar sidebar--${mode}`} aria-label="Main navigation">
+        {/* Wide <-> narrow. */}
         <button
-          key={item.id}
-          className={item.id === view ? 'side-btn active' : 'side-btn'}
-          onClick={() => setView(item.id)} // clicking opens that screen
-          title={item.label}               // tooltip on hover
-          aria-label={item.label}          // name for screen readers
+          className="side-btn side-toggle"
+          onClick={toggleWidth}
+          title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
         >
-          {item.icon}
+          {isOpen ? '«' : '»'}
         </button>
-      ))}
-    </nav>
+
+        {/* One button per screen; the current one gets the "active" class. */}
+        {ITEMS.map((item) => (
+          <button
+            key={item.id}
+            className={item.id === view ? 'side-btn active' : 'side-btn'}
+            onClick={() => setView(item.id)}               // clicking opens that screen
+            title={isOpen ? undefined : item.label}        // tooltip only when the name is not already visible
+            aria-label={item.label}                        // name for screen readers
+          >
+            <span className="side-icon">{item.icon}</span>
+            <span className="side-label">{item.label}</span>
+          </button>
+        ))}
+
+        {/* Tuck the whole sidebar away. */}
+        <button
+          className="side-btn side-hide"
+          onClick={toggleHidden}
+          title="Hide sidebar (Ctrl+B)"
+          aria-label="Hide sidebar"
+        >
+          <span className="side-icon">‹</span>
+          <span className="side-label">Hide</span>
+        </button>
+      </nav>
+
+      {/* A small tab on the left edge that brings the sidebar back while it is hidden. */}
+      {isHidden && (
+        <button className="side-reveal" onClick={show} title="Show sidebar (Ctrl+B)" aria-label="Show sidebar">
+          ›
+        </button>
+      )}
+    </>
   )
 }
 
