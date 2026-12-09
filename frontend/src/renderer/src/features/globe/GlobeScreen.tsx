@@ -1,50 +1,48 @@
-import type { WeatherResponse } from '../../api/types'   // the contract types
-import { useSettings } from '../../state/settings'       // the chosen units
-import { useWeatherUi } from '../../state/weatherUi'     // selected day + action
-import { getTheme } from '../../theme/conditionTheme'    // condition -> emoji icon
-import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
-import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
+import type { WeatherResponse } from '../../api/types'   // contract types
+import { useSettings } from '../../state/settings'       // chosen units
+import { useWeatherUi } from '../../state/weatherUi'     // selected day
+import { getTheme } from '../../theme/conditionTheme'    // condition -> icon
+import { weekdayName } from '../../utils/format'         // date -> weekday
+import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
-import AlertsBell from './AlertsBell'                    // the bell at the top right
+import AlertsBell from './AlertsBell'                    // alerts bell
+import AntipodeButton from './AntipodeButton'            // other side of the Earth
 import EarthGlobe from './EarthGlobe'                    // the 3D Earth
-import SavedDrawer from './SavedDrawer'                  // the left drawer with the saved cities
-import SearchBar from './SearchBar'                      // the search box at the top
-import WeatherTint from './WeatherTint'                  // the soft weather glow over the globe
-import './globe.css'                                     // styles for this screen
+import SavedDrawer from './SavedDrawer'                  // saved cities drawer
+import SearchBar from './SearchBar'                      // search box
+import WeatherTint from './WeatherTint'                  // weather glow
+import './globe.css'                                     // screen styles
 
-// The weather of the shown city arrives as a prop from App.
 interface GlobeScreenProps {
-  weather: WeatherResponse
+  weather: WeatherResponse                               // weather of the shown city
 }
 
 function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
-  const { selectedDayIndex, selectDay } = useWeatherUi() // which day is picked + how to change it
+  const { selectedDayIndex, selectDay } = useWeatherUi() // picked day
   const units = useSettings((state) => state.units)      // °C or °F
 
-  const day = weather.daily[selectedDayIndex]            // the picked day
-  const isToday = selectedDayIndex === 0                 // today uses the live "current" data
+  const day = weather.daily[selectedDayIndex]            // picked day's data
+  const isToday = selectedDayIndex === 0                 // today uses live data
   const condition = isToday ? weather.current.condition : day.condition
-  const icon = getTheme(condition.code, condition.isDay).icon // emoji for the condition
-  const hours = nextHours(weather)                       // the six hours for the hourly list
+  const icon = getTheme(condition.code, condition.isDay).icon // emoji
+  const hours = nextHours(weather)                       // coming hours
 
-  // Shortcut: convert a number from the units the data came in to the units the user chose, then round it.
-  const from = weather.units.temperature                 // the unit the backend used, e.g. "C"
-  const t = (value: number): number => whole(convertTemp(value, from, units))
+  const from = weather.units.temperature                 // backend's unit
+  const t = (value: number): number => whole(convertTemp(value, from, units)) // convert and round
 
   return (
     <div className="globe-screen">
-      {/* Layer 1: the globe fills the whole window, behind everything. */}
+      {/* the globe, behind everything */}
       <div className="globe-layer">
-        {/* The weather code drives the rain, snow or mist patch over the shown city. */}
         <EarthGlobe weatherCode={condition.code} />
       </div>
 
-      {/* The weather glow: above the globe, below the panels. */}
+      {/* weather glow */}
       <WeatherTint code={condition.code} isDay={condition.isDay} />
 
-      {/* Layer 2: the panels. Each one is pinned to its own corner in the CSS. */}
+      {/* panels */}
       <div className="globe-overlay">
-        {/* TOP LEFT: the current weather, with the hourly list underneath. */}
+        {/* top left: current weather and hours */}
         <div className="col-left">
           <aside className="panel glass-dark panel-left">
             <div className="panel-location">📍 {placeLabel(weather.location)}</div>
@@ -62,13 +60,11 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
               <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
             </div>
 
-            {/* Alert chip: only appears when the data contains at least one alert. */}
             {weather.alerts.length > 0 && (
               <div className="panel-alert">⚠️ {weather.alerts[0].headline}</div>
             )}
           </aside>
 
-          {/* The hourly list: hidden when the backend sent no hourly data. */}
           {hours.length > 0 && (
             <div className="panel glass-dark hourly">
               {hours.map((h, i) => (
@@ -83,15 +79,16 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
           )}
         </div>
 
-        {/* TOP CENTER: the search bar. */}
+        {/* top center: search and the antipode button */}
         <div className="search-wrap">
           <SearchBar />
         </div>
+        <AntipodeButton />
 
-        {/* TOP RIGHT: the alerts bell. */}
+        {/* top right: alerts */}
         <AlertsBell alerts={weather.alerts} />
 
-        {/* BOTTOM RIGHT: the 7-day forecast; clicking a row picks that day. */}
+        {/* bottom right: 7-day forecast */}
         <aside className="panel glass-dark panel-right">
           <div className="panel-title">7-day forecast</div>
           {weather.daily.map((d, index) => (
@@ -108,7 +105,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
         </aside>
       </div>
 
-      {/* Layer 3: the drawer and its "Cities" button, on top of everything else. */}
+      {/* saved cities drawer */}
       <SavedDrawer />
     </div>
   )
