@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen } from 'electron' // Electron parts we use (screen is new)
+import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen } from 'electron' // Electron parts we use
 import { join } from 'path'                                  // builds file paths
 import { readFileSync, writeFileSync } from 'fs'             // saves our small settings file
 import { electronApp, optimizer, is } from '@electron-toolkit/utils' // template helpers
@@ -11,6 +11,14 @@ interface SavedSettings {
   widgetPos: { x: number; y: number } | null                 // where the mini widget was last left (null = never moved)
 }
 
+// What the focus timer reports (same shape as FocusLive in index.d.ts).
+interface FocusLive {
+  phase: 'work' | 'break'                                    // focus session or break
+  status: 'idle' | 'running' | 'paused'                      // what the timer is doing
+  endAt: number | null                                       // clock time when it ends (running only)
+  remainingMs: number                                        // time left (idle or paused)
+}
+
 const WIDGET_W = 280                                         // mini widget width in pixels
 const WIDGET_H = 150                                         // mini widget height in pixels
 
@@ -20,6 +28,8 @@ let widgetWindow: BrowserWindow | null = null                // the small always
 let tray: Tray | null = null                                 // the icon near the clock
 let quitting = false                                         // true once the app is really closing
 let startHidden = process.argv.includes('--hidden')          // Windows startup launches us with this flag
+let focusLive: FocusLive = { phase: 'work', status: 'idle', endAt: null, remainingMs: 0 } // last focus state we heard
+let tooltipTimer: ReturnType<typeof setInterval> | null = null // refreshes the tooltip while the timer runs
 
 const settingsPath = (): string => join(app.getPath('userData'), 'app-settings.json') // where we save
 
@@ -46,6 +56,42 @@ function saveSettings(): void {
   } catch (error) {
     console.error('Could not save settings', error)
   }
+}
+
+// Checks data that came from a window and returns a safe FocusLive (or null if it is nonsense).
+function cleanFocus(value: unknown): FocusLive | null {
+  if (typeof value !== 'object' || value === null) return null
+  const v = value as Record<string, unknown>
+  if (v.phase !== 'work' && v.phase !== 'break') return null
+  if (v.status !== 'idle' && v.status !== 'running' && v.status !== 'paused') return null
+  return {
+    phase: v.phase,
+    status: v.status,
+    endAt: typeof v.endAt === 'number' ? v.endAt : null,
+    remainingMs: typeof v.remainingMs === 'number' ? v.remainingMs : 0
+  }
+}
+
+// Turns milliseconds into "MM:SS".
+function formatMs(ms: number): string {
+  const total = Math.ceil(Math.max(0, ms) / 1000)            // whole seconds, rounded up
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+// Sets the tray tooltip from the focus state, and runs a once-a-second refresh only while it counts down.
+function updateTooltip(): void {
+  const f = focusLive
+  const name = f.phase === 'work' ? 'Focus' : 'Break'       // which part we are in
+  if (f.status === 'running' && f.endAt !== null) {
+    tray?.setToolTip(`WeatherWise - ${name} ${formatMs(f.endAt - Date.now())}`) // live countdown
+    if (tooltipTimer === null) tooltipTimer = setInterval(updateTooltip, 1000)   // keep it fresh
+    return
+  }
+  if (tooltipTimer !== null) clearInterval(tooltipTimer)    // not running: stop refreshing
+  tooltipTimer = null
+  tray?.setToolTip(f.status === 'paused' ? `WeatherWise - ${name} ${formatMs(f.remainingMs)} (paused)` : 'WeatherWise')
 }
 
 // Brings the window back from the tray or from behind other windows.
@@ -132,7 +178,7 @@ function openWidget(): void {
 function createTray(): void {
   const image = nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }) // tray icons are tiny
   tray = new Tray(image)
-  tray.setToolTip('WeatherWise')                             // text shown on hover
+  updateTooltip()                                            // text shown on hover (also shows the timer)
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Show WeatherWise', click: showWindow },      // open the window
@@ -256,6 +302,18 @@ if (!app.requestSingleInstanceLock()) {
       showWindow()
     })
 
+    // The main window reports the focus timer: remember it, update the tooltip, tell the widget.
+    ipcMain.on('focus:update', (_event, value: unknown) => {
+      const clean = cleanFocus(value)                        // ignore nonsense
+      if (!clean) return
+      focusLive = clean
+      updateTooltip()
+      if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.webContents.send('focus:live', focusLive)
+    })
+
+    // The widget asks for the current focus state when it opens.
+    ipcMain.handle('focus:get', () => focusLive)
+
     createTray()
     createWindow()
 
@@ -268,6 +326,7 @@ if (!app.requestSingleInstanceLock()) {
   // Quit from the tray or by closing with the tray option off: let every window really close.
   app.on('before-quit', () => {
     quitting = true
+    if (tooltipTimer !== null) clearInterval(tooltipTimer)   // stop the tooltip refresh
     tray?.destroy()                                          // remove the icon so no ghost stays near the clock
   })
 

@@ -10,6 +10,14 @@ import './widget.css'                                        // styles for the w
 
 const REFRESH_MS = 10 * 60 * 1000                            // refresh every 10 minutes
 
+// Turns milliseconds into "MM:SS".
+function formatMs(ms: number): string {
+  const total = Math.ceil(Math.max(0, ms) / 1000)            // whole seconds, rounded up
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
 function MiniWidget(): React.JSX.Element {
   // The active saved city (the widget ignores a city that was only clicked on the globe).
   const city = useLocations((s) => s.savedCities.find((c) => c.id === s.activeCityId))
@@ -17,6 +25,8 @@ function MiniWidget(): React.JSX.Element {
   const [weather, setWeather] = useState<WeatherResponse | null>(null) // the data, once it arrives
   const [failed, setFailed] = useState(false)                // true when the last request failed
   const [tick, setTick] = useState(0)                        // bumped by the timer and the retry button
+  const [focus, setFocus] = useState<FocusLive | null>(null) // the focus timer state from the main window
+  const [now, setNow] = useState(Date.now())                 // only used to redraw the countdown
   const keyRef = useRef('')                                  // the place of the last request
 
   const lat = city?.lat                                      // plain numbers are safe effect inputs
@@ -32,6 +42,22 @@ function MiniWidget(): React.JSX.Element {
     window.addEventListener('storage', onStorage)            // fires when ANOTHER window changes storage
     return () => window.removeEventListener('storage', onStorage) // remove it when the widget goes away
   }, [])
+
+  // Focus timer: ask once for the current state, then listen for changes.
+  useEffect(() => {
+    if (typeof window.api?.getFocus !== 'function') return undefined // plain browser: no timer
+    void window.api.getFocus().then(setFocus)                // state at the moment the widget opened
+    return window.api.onFocus(setFocus)                      // later changes; returns the "stop listening" function
+  }, [])
+
+  // Redraw every second, but only while the timer is running.
+  const running = focus?.status === 'running'
+  useEffect(() => {
+    if (!running) return undefined
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)                           // stop when it pauses or ends
+  }, [running])
 
   // Timer: ask for a refresh every 10 minutes.
   useEffect(() => {
@@ -67,6 +93,14 @@ function MiniWidget(): React.JSX.Element {
     void window.api.showMainWindow()
   }
 
+  // The countdown line: only while the timer runs or is paused.
+  let focusLine: string | null = null
+  if (focus && focus.status !== 'idle') {
+    const left = focus.status === 'running' && focus.endAt !== null ? focus.endAt - now : focus.remainingMs
+    const name = focus.phase === 'work' ? 'Focus' : 'Break'
+    focusLine = `⏱ ${name} ${formatMs(left)}${focus.status === 'paused' ? ' (paused)' : ''}`
+  }
+
   // Shows the middle part of the widget.
   let body: React.JSX.Element
   if (!city) {
@@ -81,6 +115,7 @@ function MiniWidget(): React.JSX.Element {
         <span className="widget-temp">{shown}°{tempSymbol(units)}</span>
         <span className="widget-city">{city.name}</span>
         <span className="widget-headline">{weather.current.headline}</span>
+        {focusLine && <span className="widget-focus">{focusLine}</span>}
       </button>
     )
   } else if (failed) {

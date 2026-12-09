@@ -1,3 +1,4 @@
+
 import { create } from 'zustand'                                       // builds the store
 import { playChime, playSound, stopSound } from '../utils/focusAudio'  // sound helpers
 
@@ -120,3 +121,20 @@ export const useFocus = create<FocusState>((set, get) => ({
     syncSound(get())                                                   // updates the playing volume
   }
 }))
+
+// Tells the main process (tray tooltip) and through it the widget what the timer is doing.
+function report(): void {
+  const { phase, status, endAt, remainingMs } = useFocus.getState()
+  if (typeof window.api?.updateFocus === 'function') {                 // not available in a plain browser
+    window.api.updateFocus({ phase, status, endAt, remainingMs })
+  }
+}
+
+// Report on every change that matters (volume and sound changes are not needed there).
+useFocus.subscribe((s, prev) => {
+  if (s.phase !== prev.phase || s.status !== prev.status || s.endAt !== prev.endAt || s.remainingMs !== prev.remainingMs) {
+    report()
+  }
+})
+
+report() // and once at the start, so a reloaded window does not leave an old state in the main process

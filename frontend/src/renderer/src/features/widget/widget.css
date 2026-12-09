@@ -53,7 +53,7 @@ html, body, #root {
   background: rgba(255, 255, 255, 0.12);
 }
 
-/* The clickable body: icon and temperature on one row, city and headline below. */
+/* The clickable body: icon and temperature on one row, then city, headline and the timer. */
 .widget-body {
   flex: 1;
   display: grid;
@@ -61,7 +61,8 @@ html, body, #root {
   grid-template-areas:
     'icon temp'
     'city city'
-    'head head';
+    'head head'
+    'focus focus';
   align-content: center;
   align-items: center;
   column-gap: 12px;
@@ -87,6 +88,16 @@ html, body, #root {
   white-space: nowrap;                       /* keep it on one line */
   overflow: hidden;
   text-overflow: ellipsis;                   /* long text ends with ... */
+}
+
+/* The focus countdown line: only exists while a session runs or is paused. */
+.widget-focus {
+  grid-area: focus;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;        /* digits keep the same width, so the text does not jiggle */
+  color: #7fe3ff;                            /* light blue, same as the globe's preview label */
 }
 
 /* Loading, error and "no city" messages. */

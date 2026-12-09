@@ -8,6 +8,14 @@ declare global {
     loginSupported: boolean  // false while running with npm run dev
   }
 
+  // The focus timer state shared with the tray and the widget.
+  interface FocusLive {
+    phase: 'work' | 'break'                    // focus session or break
+    status: 'idle' | 'running' | 'paused'      // what the timer is doing
+    endAt: number | null                       // clock time when it ends (running only)
+    remainingMs: number                        // time left (idle or paused)
+  }
+
   interface Window {
     electron: ElectronAPI
     api: {
@@ -17,6 +25,9 @@ declare global {
       openWidget: () => Promise<void>      // open the mini widget
       closeWidget: () => Promise<void>     // close the mini widget
       showMainWindow: () => Promise<void>  // bring the full app forward
+      updateFocus: (live: FocusLive) => void                        // report the timer to the main process
+      getFocus: () => Promise<FocusLive>                            // read the current timer
+      onFocus: (callback: (live: FocusLive) => void) => () => void  // listen for changes; returns "stop listening"
     }
   }
 }
