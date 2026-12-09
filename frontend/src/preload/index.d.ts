@@ -14,6 +14,9 @@ declare global {
       getAppSettings: () => Promise<AppSettings>
       setCloseToTray: (value: boolean) => Promise<void>
       setOpenAtLogin: (value: boolean) => Promise<boolean>
+      openWidget: () => Promise<void>      // open the mini widget
+      closeWidget: () => Promise<void>     // close the mini widget
+      showMainWindow: () => Promise<void>  // bring the full app forward
     }
   }
 }

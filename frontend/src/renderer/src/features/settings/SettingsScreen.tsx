@@ -131,6 +131,19 @@ function SettingsScreen(): React.JSX.Element {
                   : 'Works in the installed app, not while running npm run dev.'
               }
             />
+
+            {/* The mini widget: one button that opens the small always-on-top window. */}
+            <section className="settings-section">
+              <h2 className="settings-label">Mini widget</h2>
+              <div className="unit-switch">
+                <button className="unit-btn" onClick={() => void window.api.openWidget()}>
+                  <span className="unit-main">Open</span>
+                </button>
+              </div>
+              <p className="settings-note">
+                A small window that stays on top of other windows. Drag its top bar to move it. You can also open it from the tray icon.
+              </p>
+            </section>
           </>
         )}
 

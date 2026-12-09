@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage } from 'electron' // Electron parts we use
+import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen } from 'electron' // Electron parts we use (screen is new)
 import { join } from 'path'                                  // builds file paths
 import { readFileSync, writeFileSync } from 'fs'             // saves our small settings file
 import { electronApp, optimizer, is } from '@electron-toolkit/utils' // template helpers
@@ -6,12 +6,17 @@ import icon from '../../resources/icon.png?asset'            // the app icon (al
 
 // The settings the main process must know even before the page has loaded.
 interface SavedSettings {
-  closeToTray: boolean  // true: the window's ✕ hides the app instead of quitting
-  noticeShown: boolean  // true: we already told the user "still running in the tray"
+  closeToTray: boolean                                       // true: the window's ✕ hides the app instead of quitting
+  noticeShown: boolean                                       // true: we already told the user "still running in the tray"
+  widgetPos: { x: number; y: number } | null                 // where the mini widget was last left (null = never moved)
 }
 
-let settings: SavedSettings = { closeToTray: true, noticeShown: false } // used until the file is read
+const WIDGET_W = 280                                         // mini widget width in pixels
+const WIDGET_H = 150                                         // mini widget height in pixels
+
+let settings: SavedSettings = { closeToTray: true, noticeShown: false, widgetPos: null } // used until the file is read
 let mainWindow: BrowserWindow | null = null                  // the one app window
+let widgetWindow: BrowserWindow | null = null                // the small always-on-top window (null = closed)
 let tray: Tray | null = null                                 // the icon near the clock
 let quitting = false                                         // true once the app is really closing
 let startHidden = process.argv.includes('--hidden')          // Windows startup launches us with this flag
@@ -22,7 +27,13 @@ const settingsPath = (): string => join(app.getPath('userData'), 'app-settings.j
 function loadSettings(): void {
   try {
     const raw = JSON.parse(readFileSync(settingsPath(), 'utf8'))
-    settings = { closeToTray: raw.closeToTray !== false, noticeShown: raw.noticeShown === true }
+    const p = raw.widgetPos                                  // the saved widget position, if any
+    settings = {
+      closeToTray: raw.closeToTray !== false,
+      noticeShown: raw.noticeShown === true,
+      // accept the position only when both numbers are really numbers
+      widgetPos: p && typeof p.x === 'number' && typeof p.y === 'number' ? { x: p.x, y: p.y } : null
+    }
   } catch {
     // first launch: nothing saved yet
   }
@@ -48,6 +59,75 @@ function showWindow(): void {
   mainWindow.focus()                                         // bring to the front
 }
 
+// Chooses where the widget opens: the saved spot if it is still on a screen, else the bottom-right corner.
+function widgetStartPosition(): { x: number; y: number } {
+  const saved = settings.widgetPos                           // last known spot
+  if (saved) {
+    // Is the whole widget inside the usable area of at least one connected screen?
+    const visible = screen.getAllDisplays().some((d) => {
+      const a = d.workArea                                   // the screen area without the taskbar
+      return (
+        saved.x >= a.x && saved.y >= a.y &&
+        saved.x + WIDGET_W <= a.x + a.width && saved.y + WIDGET_H <= a.y + a.height
+      )
+    })
+    if (visible) return saved                                // still reachable: use it
+  }
+  const area = screen.getPrimaryDisplay().workArea           // fallback: main screen
+  return { x: area.x + area.width - WIDGET_W - 20, y: area.y + area.height - WIDGET_H - 20 } // 20 px from the corner
+}
+
+// Opens the mini widget, or just brings it forward if it is already open.
+function openWidget(): void {
+  if (widgetWindow) {
+    widgetWindow.show()                                      // un-hide
+    widgetWindow.focus()                                     // bring to the front
+    return
+  }
+  const pos = widgetStartPosition()                          // where to open
+  widgetWindow = new BrowserWindow({
+    width: WIDGET_W,
+    height: WIDGET_H,
+    x: pos.x,
+    y: pos.y,
+    useContentSize: true,                                    // the size means the page area, no border added
+    frame: false,                                            // no title bar: the page draws its own drag bar
+    resizable: false,                                        // fixed size
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,                                       // stays above other windows
+    skipTaskbar: true,                                       // no extra taskbar button
+    show: false,                                             // show only when drawn, so there is no white flash
+    backgroundColor: '#0a1428',                              // same dark blue as the widget page
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),       // same preload as the main window
+      sandbox: false
+    }
+  })
+
+  widgetWindow.on('ready-to-show', () => widgetWindow?.show()) // show once the page is drawn
+
+  // 'moved' fires when a drag ends (Windows and macOS): remember the new spot.
+  widgetWindow.on('moved', () => {
+    if (!widgetWindow) return
+    const [x, y] = widgetWindow.getPosition()                // current top-left corner
+    settings.widgetPos = { x, y }
+    saveSettings()
+  })
+
+  widgetWindow.on('closed', () => {
+    widgetWindow = null                                      // forget the window object
+  })
+
+  // Same page as the app, with "#widget" so main.tsx knows to show the widget.
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    widgetWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}#widget`)
+  } else {
+    widgetWindow.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'widget' })
+  }
+}
+
 // Creates the tray icon with its small menu.
 function createTray(): void {
   const image = nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }) // tray icons are tiny
@@ -56,6 +136,7 @@ function createTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Show WeatherWise', click: showWindow },      // open the window
+      { label: 'Mini widget', click: openWidget },           // open the small always-on-top window
       { type: 'separator' },
       { label: 'Quit', click: () => app.quit() }             // really close the app
     ])
@@ -102,6 +183,7 @@ function createWindow(): void {
 
   mainWindow.on('closed', () => {
     mainWindow = null                                        // forget the window object
+    widgetWindow?.close()                                    // the app is closing for real: close the widget too so the app can quit
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -128,7 +210,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     // Set app user model id for windows
     electronApp.setAppUserModelId('com.electron')
-    loadSettings()                                           // read the saved tray settings
+    loadSettings()                                           // read the saved tray and widget settings
 
     // Default open or close DevTools by F12 in development
     // and ignore CommandOrControl + R in production.
@@ -157,6 +239,21 @@ if (!app.requestSingleInstanceLock()) {
       if (is.dev) return false                               // in development this would register the wrong program
       app.setLoginItemSettings({ openAtLogin: value === true, args: ['--hidden'] }) // start hidden in the tray
       return app.getLoginItemSettings().openAtLogin
+    })
+
+    // The Settings button opens the mini widget.
+    ipcMain.handle('widget:open', () => {
+      openWidget()
+    })
+
+    // The widget's ✕ closes the widget only.
+    ipcMain.handle('widget:close', () => {
+      widgetWindow?.close()
+    })
+
+    // A click on the widget brings the full app forward.
+    ipcMain.handle('app:show-main', () => {
+      showWindow()
     })
 
     createTray()
