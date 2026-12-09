@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react' // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
-import { useAmbient } from '../../state/ambient'           // NEW: is ambient mode open?
+import { useAmbient } from '../../state/ambient'           // is ambient mode open? is the tour running?
 import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
 import type { ConditionCode } from '../../api/types'       // clear, rain, snow, ...
@@ -8,9 +8,10 @@ import citiesRaw from '../../assets/cities.json'           // the ~34,000 world 
 import dayTexture from '../../assets/earth/blue-marble.jpg' // satellite photo of Earth
 import bumpTexture from '../../assets/earth/topology.png'   // height map: makes mountains look raised
 import skyTexture from '../../assets/earth/night-sky.png'   // star field behind the globe
-import AmbientCaption from './AmbientCaption'               // NEW: the calm text about a clicked place
+import AmbientCaption from './AmbientCaption'               // the calm text about a clicked place
 import PlaceCard from './PlaceCard'                         // the card with photo, description and text
 import { createGlobeWeatherEffects, type WeatherEffects } from './globeWeatherEffects' // clouds + weather particles
+import { createDayNight, type DayNight } from './globeDayNight' // NEW: the night shadow
 
 // ---------- world city data (built once, when the file loads) ----------
 
@@ -53,6 +54,9 @@ const mediumCities = worldCities.filter((c) => c.population >= 500_000)
 // Cities that get a DOT when zoomed in: 100,000+ people (far fewer than all 34,000, so it stays smooth).
 const denseCities = worldCities.filter((c) => c.population >= 100_000)
 
+// NEW: the world cities the auto-tour may visit (5 million+ people, so every stop is a well-known place).
+const tourCities = worldCities.filter((c) => c.population >= 5_000_000)
+
 // Finds the city closest to a point. Uses ALL cities, so every town stays clickable.
 function nearestCity(lat: number, lng: number): WorldCity {
   let best = worldCities[0]                                 // best match so far
@@ -93,6 +97,9 @@ const NEAR_ALTITUDE = 0.45
 // How long the ripple plays after a city is chosen (milliseconds), then it stops completely.
 const PULSE_MS = 2400
 
+// NEW: how long the tour stays at one place before gliding to the next (the caption lasts 12 s of it).
+const TOUR_MS = 12_000
+
 // What GlobeScreen hands to the globe.
 interface EarthGlobeProps {
   weatherCode: ConditionCode // the weather of the shown city; decides rain, snow or mist over it
@@ -103,12 +110,14 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
   const containerRef = useRef<HTMLDivElement>(null)         // the <div> that holds the 3D canvas
   const globeRef = useRef<GlobeInstance | null>(null)       // the globe object, shared between effects
   const effectsRef = useRef<WeatherEffects | null>(null)    // the clouds + weather particles
+  const dayNightRef = useRef<DayNight | null>(null)         // NEW: the night shadow
 
-  const ambient = useAmbient((state) => state.on)           // NEW: true while ambient mode is open
-  const ambientRef = useRef(false)                          // NEW: the same value, readable inside the click handler
-  const wasAmbientRef = useRef(false)                       // NEW: lets us fly back only when ambient mode CLOSES
-  const placeRef = useRef<{ lat: number; lng: number } | null>(null) // NEW: the shown city, to fly back to
-  const [ambientPick, setAmbientPick] = useState<WorldCity | null>(null) // NEW: the place clicked in ambient mode
+  const ambient = useAmbient((state) => state.on)           // true while ambient mode is open
+  const touring = useAmbient((state) => state.touring)      // NEW: true while the auto-tour runs
+  const ambientRef = useRef(false)                          // the same value, readable inside the click handler
+  const wasAmbientRef = useRef(false)                       // lets us fly back only when ambient mode CLOSES
+  const placeRef = useRef<{ lat: number; lng: number } | null>(null) // the shown city, to fly back to
+  const [ambientPick, setAmbientPick] = useState<WorldCity | null>(null) // the place clicked in ambient mode
 
   const [zoomLevel, setZoomLevel] = useState<'far' | 'near'>('far') // changes only when the threshold is crossed
   const [pulse, setPulse] = useState<Pulse | null>(null)            // where the short ripple plays, or null for none
@@ -131,7 +140,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     )
   }, [previewCity])
 
-  // NEW: keep the ref in step with the store value.
+  // Keep the ref in step with the store value.
   useEffect(() => {
     ambientRef.current = ambient
   }, [ambient])
@@ -167,7 +176,8 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
       // Clicking the globe: preview the nearest city. The card, label and weather all follow the store.
       .onGlobeClick(({ lat, lng }) => {
         const city = nearestCity(lat, lng)   // the closest city to the click
-        if (ambientRef.current) {            // NEW: in ambient mode we only show a calm caption
+        if (ambientRef.current) {            // in ambient mode we only show a calm caption
+          useAmbient.getState().setTouring(false) // NEW: a click of your own stops the tour
           setAmbientPick(city)               // remember the place for the caption and its label
           globeRef.current?.pointOfView({ lat: city.lat, lng: city.lng }, 1200) // glide there, keep the zoom
           setPulse({ lat: city.lat, lng: city.lng }) // one ripple
@@ -188,6 +198,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
 
     globeRef.current = globe            // remember it for the other effects
     effectsRef.current = createGlobeWeatherEffects(globe) // add the drifting clouds and the weather patch
+    dayNightRef.current = createDayNight(globe)           // NEW: add the night shadow (hidden until ambient mode)
 
     const controls = globe.controls()   // mouse drag / zoom controls
     controls.autoRotate = true          // slow spin until a city is chosen
@@ -211,6 +222,8 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
       observer.disconnect()
       effectsRef.current?.dispose()     // remove the clouds and particles first
       effectsRef.current = null
+      dayNightRef.current?.dispose()    // NEW: remove the night shadow
+      dayNightRef.current = null
       globe._destructor()
       container.innerHTML = ''
       globeRef.current = null
@@ -229,15 +242,48 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
   useEffect(() => {
     const hasPlace = patchLat !== undefined && patchLng !== undefined
     effectsRef.current?.setPlace(hasPlace ? { lat: patchLat, lng: patchLng } : null)
-    placeRef.current = hasPlace ? { lat: patchLat, lng: patchLng } : null // NEW: remembered for flying back
+    placeRef.current = hasPlace ? { lat: patchLat, lng: patchLng } : null // remembered for flying back
   }, [patchLat, patchLng])
 
-  // Show or hide the clouds and particles. NEW: ambient mode hides them too.
+  // Show or hide the clouds and particles. Ambient mode hides them too.
   useEffect(() => {
     effectsRef.current?.setEnabled(showEffects && !ambient)
   }, [showEffects, ambient])
 
-  // NEW: entering or leaving ambient mode.
+  // NEW: the night shadow is shown only in ambient mode.
+  useEffect(() => {
+    dayNightRef.current?.setEnabled(ambient)
+  }, [ambient])
+
+  // NEW: the auto-tour. While it runs, the globe glides to a new place every TOUR_MS.
+  useEffect(() => {
+    if (!ambient || !touring) return undefined               // only while ambient mode is open and the tour is on
+    let lastKey = ''                                         // the previous stop, so we never repeat it twice in a row
+
+    const visitNext = (): void => {
+      const globe = globeRef.current
+      if (!globe) return                                     // the globe is not ready
+      // The pool: your saved cities (read fresh each time) plus the big world cities.
+      const saved: WorldCity[] = useLocations.getState().savedCities.map((c) => ({
+        name: c.name, country: c.country ?? '', lat: c.lat, lng: c.lon, population: 0
+      }))
+      const pool = [...saved, ...tourCities]
+      let city = pool[Math.floor(Math.random() * pool.length)] // a random stop
+      for (let i = 0; i < 5 && `${city.lat},${city.lng}` === lastKey; i++) {
+        city = pool[Math.floor(Math.random() * pool.length)]   // not the same as last time
+      }
+      lastKey = `${city.lat},${city.lng}`
+      setAmbientPick(city)                                   // the caption and the label
+      globe.pointOfView({ lat: city.lat, lng: city.lng }, 2500) // a slow 2.5 s glide, zoom unchanged
+      setPulse({ lat: city.lat, lng: city.lng })             // one ripple
+    }
+
+    visitNext()                                              // first stop right away
+    const id = setInterval(visitNext, TOUR_MS)               // then one stop every TOUR_MS
+    return () => clearInterval(id)                           // stop when the tour ends
+  }, [ambient, touring])
+
+  // Entering or leaving ambient mode.
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return
@@ -258,7 +304,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     wasAmbientRef.current = ambient
   }, [ambient])
 
-  // EFFECT 2: the saved-city pins. Small, flat, no labels, no animation. NEW: none in ambient mode.
+  // EFFECT 2: the saved-city pins. Small, flat, no labels, no animation. None in ambient mode.
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return // the globe isn't ready yet
@@ -276,7 +322,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
       .onPointClick((d) => setActiveCity((d as CityRef).id))            // clicking a pin selects it (and clears the preview)
   }, [savedCities, activeCityId, setActiveCity, ambient])
 
-  // EFFECT 3: the city dots and the few name labels. NEW: in ambient mode only the clicked place has a label.
+  // EFFECT 3: the city dots and the few name labels. In ambient mode only the clicked place has a label.
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return // the globe isn't ready yet
@@ -351,7 +397,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     return () => clearTimeout(timer)                                    // a new pulse cancels the old timer
   }, [pulse])
 
-  // Pressing Escape closes the card and returns to the saved city. NEW: in ambient mode Escape only leaves ambient mode.
+  // Pressing Escape closes the card and returns to the saved city. In ambient mode Escape only leaves ambient mode.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && !ambientRef.current) setPreviewCity(null)
@@ -384,7 +430,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
-      {/* The place card at the bottom. NEW: not shown in ambient mode. */}
+      {/* The place card at the bottom. Not shown in ambient mode. */}
       {picked && !ambient && (
         <PlaceCard
           key={`${picked.lat},${picked.lng}`}
@@ -395,7 +441,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
         />
       )}
 
-      {/* NEW: the calm caption for a place clicked in ambient mode. Each place gets its own caption. */}
+      {/* The calm caption for a place clicked (or visited by the tour) in ambient mode. Each place gets its own caption. */}
       {ambient && ambientPick && (
         <AmbientCaption
           key={`${ambientPick.lat},${ambientPick.lng}`}
