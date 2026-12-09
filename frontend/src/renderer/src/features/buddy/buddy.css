@@ -1,0 +1,21 @@
+/* Default position */
+.buddy { position: absolute; right: 16px; top: 38%; z-index: 40; width: 96px; height: 96px; background: none; border: none; padding: 0; cursor: grab; touch-action: none; user-select: none; }
+.buddy:active { cursor: grabbing; }
+/* Globe default: left of the forecast */
+.globe-screen ~ .buddy { top: auto; bottom: 20px; right: 290px; }
+/* Bubble on the left, or on the right near the left edge */
+.buddy-bubble { position: absolute; right: 90px; top: 8px; width: 160px; padding: 8px 12px; border-radius: 14px; background: #fff; color: #14213d; font-size: 13px; }
+.buddy.flip .buddy-bubble { right: auto; left: 90px; }
+.buddy-hop, .buddy-body { display: block; }
+/* Weather animations */
+.buddy-body { animation: buddy-float 3s ease-in-out infinite; }
+.buddy-body.clear { animation-duration: 1.4s; }
+.buddy-body.partly_cloudy, .buddy-body.fog { animation-name: buddy-sway; }
+.buddy-body.thunderstorm, .buddy-body.snow { animation: buddy-shake 0.25s linear infinite; }
+.buddy-eyes { transform-origin: 50px 57px; animation: buddy-blink 4s infinite; }
+.buddy-hop { animation: buddy-hop 0.5s ease; }
+@keyframes buddy-float { 50% { transform: translateY(-6px); } }
+@keyframes buddy-sway { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes buddy-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes buddy-blink { 95% { transform: scaleY(0.1); } }
+@keyframes buddy-hop { 40% { transform: translateY(-20px); } }

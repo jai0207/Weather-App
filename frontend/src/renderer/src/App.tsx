@@ -2,180 +2,148 @@ import { useEffect, useRef, useState } from 'react'    // React hooks
 import { fetchWeather } from './api/weatherApi'        // our API client
 import type { WeatherResponse } from './api/types'     // contract type
 import { useFreshness } from './state/freshness'       // remembers when the weather arrived
-import { useLocations, type PreviewCity } from './state/locations' // saved cities, active city, preview city
-import { useWeatherUi } from './state/weatherUi'       // lets us reset the selected day
+import { useLocations, type PreviewCity } from './state/locations' // saved, active and preview city
+import { useSettings } from './state/settings'         // is the buddy switched on?
+import { useWeatherUi } from './state/weatherUi'       // selected day
 import { useView } from './state/view'                 // which screen is showing
+import { nextHours } from './utils/weatherView'        // the coming hours
+import Buddy from './features/buddy/Buddy'             // the weather buddy
 import Sidebar from './features/shell/Sidebar'         // the screen buttons
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 import PlacesScreen from './features/places/PlacesScreen' // the places screen
 import SettingsScreen from './features/settings/SettingsScreen' // the settings screen
 
-// The three situations a weather request can be in.
-type Status = 'loading' | 'ready' | 'error'
+type Status = 'loading' | 'ready' | 'error'            // state of a weather request
 
-// If the server has not answered after 10 seconds, we give up and show an error.
-const REQUEST_TIMEOUT_MS = 10_000
+const REQUEST_TIMEOUT_MS = 10_000                      // give up after 10 seconds
+const REFRESH_MS = 10 * 60 * 1000                      // weather is old after 10 minutes
+const CHECK_MS = 60 * 1000                             // check age every minute
+const RETRY_GAP_MS = 2 * 60 * 1000                     // wait 2 minutes between retries
 
-// Weather older than this (10 minutes) is refreshed quietly in the background.
-const REFRESH_MS = 10 * 60 * 1000
-
-// How often we check whether the weather has become old (once a minute).
-const CHECK_MS = 60 * 1000
-
-// If a background refresh fails, wait at least this long (2 minutes) before trying again.
-const RETRY_GAP_MS = 2 * 60 * 1000
-
-// Wraps a promise so it fails with a clear message if it takes longer than "ms" milliseconds.
+// Fails a promise if it takes longer than "ms"
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('The request took too long')), ms) // start the countdown
+    const timer = setTimeout(() => reject(new Error('The request took too long')), ms) // countdown
     promise.then(
       (value) => {
-        clearTimeout(timer) // answered in time: stop the countdown
+        clearTimeout(timer) // answered in time
         resolve(value)
       },
       (error) => {
-        clearTimeout(timer) // failed before the countdown ended: stop it too
+        clearTimeout(timer) // failed early
         reject(error)
       }
     )
   })
 }
 
-// Style for the small floating message at the top of the screen (loading / error).
+// Floating loading / error message
 const chipStyle: React.CSSProperties = {
-  position: 'absolute', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 60, // centered, above everything
-  display: 'flex', alignItems: 'center', gap: 12,                                         // text and button in one row
+  position: 'absolute', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
+  display: 'flex', alignItems: 'center', gap: 12,
   padding: '8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
   background: 'rgba(10, 20, 40, 0.9)', border: '1px solid rgba(255, 255, 255, 0.18)'
 }
 
-// Style for the button inside the chips and on the full-screen error.
+// Retry buttons
 const buttonStyle: React.CSSProperties = {
   padding: '6px 14px', borderRadius: 999, border: 'none', cursor: 'pointer',
   background: '#ffffff', color: '#0a1428', fontWeight: 600, fontSize: 13
 }
 
-// Style for the full-screen message shown before the very first weather arrives.
+// First-load screen
 const fullScreenStyle: React.CSSProperties = {
   height: '100%', display: 'flex', flexDirection: 'column',
   alignItems: 'center', justifyContent: 'center', gap: 12, background: '#000', color: '#fff'
 }
 
 function App(): React.JSX.Element {
-  // Holds the weather data; null until the first answer arrives.
-  const [weather, setWeather] = useState<WeatherResponse | null>(null)
+  const [weather, setWeather] = useState<WeatherResponse | null>(null) // the weather data
+  const [status, setStatus] = useState<Status>('loading')              // request state
+  const [errorText, setErrorText] = useState('')                       // why it failed
+  const [attempt, setAttempt] = useState(0)                            // bumped by Retry
+  const [refreshTick, setRefreshTick] = useState(0)                    // bumped by the timer
+  const { savedCities, activeCityId, previewCity } = useLocations()    // cities
+  const selectDay = useWeatherUi((state) => state.selectDay)           // reset the day
+  const selectedDayIndex = useWeatherUi((state) => state.selectedDayIndex) // picked day
+  const showBuddy = useSettings((state) => state.showBuddy)            // buddy on or off
+  const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)     // record arrival time
+  const view = useView((state) => state.view)                          // current screen
 
-  // Where the current request stands, and the reason if it failed.
-  const [status, setStatus] = useState<Status>('loading')
-  const [errorText, setErrorText] = useState('')
-
-  // Pressing Retry increases this number, which makes the effect below run again.
-  const [attempt, setAttempt] = useState(0)
-
-  // The timer increases this number when the weather is old, which also makes the effect run again.
-  const [refreshTick, setRefreshTick] = useState(0)
-
-  // Saved cities, the active saved city, and the city clicked on the globe (if any).
-  const { savedCities, activeCityId, previewCity } = useLocations()
-
-  // Only the action we need; used to jump back to "today" when the city changes.
-  const selectDay = useWeatherUi((state) => state.selectDay)
-
-  // Records the time every answer arrives, for the "Updated 3 min ago" label.
-  const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)
-
-  // Which screen is showing.
-  const view = useView((state) => state.view)
-
-  // The name shown in the messages ("Loading Pune…"). Clicked city wins, like in the effect.
+  // Name shown in the messages
   const placeName = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
 
-  // The timer sets this to true right before it asks for a refresh, so the effect knows to stay quiet.
-  const quietRef = useRef(false)
+  const quietRef = useRef(false)   // is this a background refresh?
+  const lastKeyRef = useRef('')    // place of the last request
+  const lastTryRef = useRef(0)     // time of the last refresh try
 
-  // The place the last request was for, so a quiet refresh never hides a real city change.
-  const lastKeyRef = useRef('')
-
-  // When the timer last asked for a refresh (used to space out retries after a failure).
-  const lastTryRef = useRef(0)
-
-  // TIMER: once a minute, check whether the weather is old; if so, ask for a quiet refresh.
+  // Timer: ask for a quiet refresh when the weather is old
   useEffect(() => {
     const id = setInterval(() => {
-      const last = useFreshness.getState().updatedAt              // when the weather last arrived
+      const last = useFreshness.getState().updatedAt       // last arrival
       const now = Date.now()
-      if (last === null) return                                   // nothing loaded yet
-      if (now - last < REFRESH_MS) return                         // still fresh
-      if (now - lastTryRef.current < RETRY_GAP_MS) return         // we tried very recently: wait a little
+      if (last === null) return                            // nothing loaded yet
+      if (now - last < REFRESH_MS) return                  // still fresh
+      if (now - lastTryRef.current < RETRY_GAP_MS) return  // tried recently
       lastTryRef.current = now
-      quietRef.current = true                                     // tell the effect this one is a background refresh
-      setRefreshTick((n) => n + 1)                                // and run it
+      quietRef.current = true                              // mark as quiet
+      setRefreshTick((n) => n + 1)                         // run the loader
     }, CHECK_MS)
-    return () => clearInterval(id)                                // stop the timer when the app closes
+    return () => clearInterval(id)                         // stop the timer
   }, [])
 
-  // LOADER: runs when the shown city changes, on Retry, and on every quiet refresh.
+  // Loader: runs on city change, Retry and quiet refresh
   useEffect(() => {
-    // The full object for the active saved city (with lat/lon).
-    const saved = savedCities.find((c) => c.id === activeCityId)
+    const saved = savedCities.find((c) => c.id === activeCityId) // active saved city
 
-    // A clicked city wins; otherwise use the active saved city.
+    // A clicked city wins over the saved one
     const place: PreviewCity | null =
       previewCity ??
       (saved ? { name: saved.name, country: saved.country, lat: saved.lat, lon: saved.lon } : null)
 
     if (!place) {
-      setStatus('error') // no city at all, for example if every saved city was removed
+      setStatus('error')                  // no city at all
       setErrorText('No city is selected')
       return
     }
 
-    // A refresh is quiet only if the timer asked for it AND the city did not change at the same moment.
-    const key = `${place.lat},${place.lon}`
-    const quiet = quietRef.current && key === lastKeyRef.current
+    const key = `${place.lat},${place.lon}`                       // identifies the place
+    const quiet = quietRef.current && key === lastKeyRef.current  // quiet only for the same place
     quietRef.current = false
     lastKeyRef.current = key
 
-    if (!quiet) setStatus('loading') // a quiet refresh shows no "Loading" chip
+    if (!quiet) setStatus('loading')      // show the loading chip
 
-    // If the user clicks another city before this request finishes, we ignore the old answer.
-    let cancelled = false
+    let cancelled = false                 // ignore outdated answers
 
     withTimeout(fetchWeather(place.lat, place.lon, 'metric', place.name, place.country), REQUEST_TIMEOUT_MS)
       .then((data) => {
-        if (cancelled) return // a newer request replaced this one
-        // The backend may not send a place name, so use the name we asked for.
+        if (cancelled) return
+        // Use the name and country we asked for
         setWeather({
           ...data,
-          location: {
-            ...data.location,
-            name: place.name,                                // the city we requested
-            country: place.country ?? data.location.country  // our country code, or the backend's if we have none
-          }
+          location: { ...data.location, name: place.name, country: place.country ?? data.location.country }
         })
-        setStatus('ready')          // loading is over
-        setUpdatedAt(Date.now())    // remember when this answer arrived
-        if (!quiet) selectDay(0)    // a new city goes back to "today"; a quiet refresh keeps the selected day
+        setStatus('ready')
+        setUpdatedAt(Date.now())          // remember arrival time
+        if (!quiet) selectDay(0)          // new city starts on today
       })
       .catch((error: unknown) => {
-        if (cancelled) return // an outdated request failed: nobody cares
-        if (quiet) return     // a failed background refresh stays silent: the old weather stays on screen
-        setStatus('error')    // keep the old weather on screen and show a message
+        if (cancelled) return
+        if (quiet) return                 // background failures stay silent
+        setStatus('error')
         setErrorText(error instanceof Error ? error.message : 'Something went wrong')
       })
 
-    // Cleanup: runs before the next effect, marking this request as outdated.
     return () => {
-      cancelled = true
+      cancelled = true                    // this request is now outdated
     }
-  }, [activeCityId, savedCities, previewCity, selectDay, setUpdatedAt, attempt, refreshTick]) // re-run on a city change, Retry or a quiet refresh
+  }, [activeCityId, savedCities, previewCity, selectDay, setUpdatedAt, attempt, refreshTick])
 
-  // Retry button: bumping "attempt" re-runs the effect above.
-  const retry = (): void => setAttempt((n) => n + 1)
+  const retry = (): void => setAttempt((n) => n + 1) // re-run the loader
 
-  // FIRST LOAD: no weather yet, so show a full-screen message instead of the app.
+  // First load: no weather yet
   if (!weather) {
     return (
       <div style={fullScreenStyle}>
@@ -194,18 +162,28 @@ function App(): React.JSX.Element {
     )
   }
 
-  // NORMAL: sidebar on the left, the chosen screen on the right. Only the visible screen is built.
+  // The buddy follows the picked day, except on Places, which shows live weather
+  const buddyCondition =
+    view === 'places' || selectedDayIndex === 0
+      ? weather.current.condition
+      : (weather.daily[selectedDayIndex] ?? weather.current).condition
+
   return (
     <div className="shell">
       <Sidebar />
 
-      <main className="shell-main">
+      <main className="shell-main" style={{ position: 'relative' }}>
         {view === 'dashboard' && <Dashboard weather={weather} />}
         {view === 'places' && <PlacesScreen weather={weather} />}
         {view === 'globe' && <GlobeScreen weather={weather} />}
         {view === 'settings' && <SettingsScreen />}
 
-        {/* Messages float on top while a new city loads or when a request fails. */}
+        {/* The buddy appears on every screen except Settings. "Best time" always means the coming hours. */}
+        {showBuddy && view !== 'settings' && (
+          <Buddy code={buddyCondition.code} isDay={buddyCondition.isDay} hours={nextHours(weather)} />
+        )}
+
+        {/* Loading and error messages */}
         {status === 'loading' && <div style={chipStyle}>Loading {placeName}&hellip;</div>}
 
         {status === 'error' && (

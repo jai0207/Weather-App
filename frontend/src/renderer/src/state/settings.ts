@@ -1,31 +1,31 @@
-// Zustand is our small state library; create() builds a store.
-import { create } from 'zustand'
-// persist is Zustand's built-in "save to disk and load again" helper.
-import { persist } from 'zustand/middleware'
+import { create } from 'zustand'                       // builds the store
+import { persist } from 'zustand/middleware'           // saves it to local storage
 
-// The two unit systems the backend understands.
-export type Units = 'metric' | 'imperial'
+export type Units = 'metric' | 'imperial'              // the two unit systems
 
-// Everything the settings store holds, plus the actions that change it.
 interface SettingsState {
-  units: Units                              // "metric" = °C and km/h, "imperial" = °F and mph
-  displayName: string                       // shown as "Welcome, Name" on the dashboard; empty = not set
-  setUnits: (units: Units) => void          // switch between °C and °F
-  setDisplayName: (name: string) => void    // change the name
+  units: Units                                         // °C/km/h or °F/mph
+  displayName: string                                  // name for the dashboard greeting
+  showBuddy: boolean                                   // is the buddy visible?
+  buddyVoiceEnabled: boolean                           // may the buddy speak?
+  setUnits: (units: Units) => void                     // change units
+  setDisplayName: (name: string) => void               // change name
+  setShowBuddy: (show: boolean) => void                // show or hide the buddy
+  setBuddyVoiceEnabled: (enabled: boolean) => void     // voice on or off
 }
 
-// Note the extra "()" after create<SettingsState>: that is how Zustand wants middleware used with TypeScript.
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
-      units: 'metric',                      // the first launch starts in °C
-      displayName: '',                      // and with no name
+      units: 'metric',                                 // default units
+      displayName: '',                                 // no name yet
+      showBuddy: true,                                 // buddy starts visible
+      buddyVoiceEnabled: false,                        // voice starts off
       setUnits: (units) => set({ units }),
-      setDisplayName: (displayName) => set({ displayName })
+      setDisplayName: (displayName) => set({ displayName }),
+      setShowBuddy: (showBuddy) => set({ showBuddy }),
+      setBuddyVoiceEnabled: (buddyVoiceEnabled) => set({ buddyVoiceEnabled })
     }),
-    {
-      name: 'weatherwise-settings',         // the key the data is saved under in local storage
-      version: 1                            // bump this number if the saved shape ever changes
-    }
+    { name: 'weatherwise-settings', version: 1 }       // same key, so your saved settings stay
   )
 )

@@ -1,494 +1,362 @@
-import * as THREE from 'three'                       // the 3D library that globe.gl is built on
-import type { GlobeInstance } from 'globe.gl'        // the type of the globe object
+// Import everything from three (globe.gl uses the same copy of three)
+import * as THREE from 'three' // THREE namespace
+// Import only the TYPE of the globe instance (no runtime import needed)
+import type { GlobeInstance } from 'globe.gl' // type of the globe object
+// Import the weather code type used by the whole app
 import type { ConditionCode } from '../../api/types' // clear, rain, snow, ...
 
-// ---------- numbers you can tweak ----------
-const CLOUD_RADIUS_FACTOR = 1.015 // the cloud sphere floats 1.5% above the surface
-const CLOUD_SPIN = 0.00035        // rotation per frame at 60 fps, in radians
-const FADE_OUT = 0.25             // seconds the old clouds take to fade away
-const FADE_IN = 0.45              // seconds the new clouds take to fade in
-const MAX_PARTICLES = 120         // hard limit for the weather patch
-const PATCH_HALF = 9              // half the width of the patch (the globe radius is 100 units)
-const PATCH_HEIGHT = 12           // how high above the surface rain and snow start
-const SURFACE_LIFT = 0.005        // the patch sits just above the surface (fraction of the globe radius)
-const SLOW_FRAME_SECONDS = 0.028  // slower than this on average (about 36 fps) = use fewer particles
+// Size of the cloud texture in pixels
+const CLOUD_W = 512 // texture width
+const CLOUD_H = 256 // texture height
+// Cloud sphere sits slightly above the globe surface
+const CLOUD_RADIUS_FACTOR = 1.015 // 1.5% above the surface
+// Cloud spin in radians per frame at 60 fps
+const CLOUD_SPIN = 0.00035 // slow rotation
+// Hard cap on particles
+const MAX_PARTICLES = 120 // never more than this
+// Normal cloud opacity
+const CLOUD_OPACITY = 0.85 // slightly see through
 
-// ---------- how the clouds look for each weather ----------
-interface CloudLook {
-  low: number     // noise value where a cloud starts: HIGHER = fewer clouds
-  high: number    // noise value where a cloud is fully solid
-  opacity: number // how solid the clouds are (0 = invisible, 1 = fully white)
-  tint: number    // the color of the clouds
-}
+// The kinds of particle effect we can show
+type EffectKind = 'rain' | 'storm' | 'snow' | 'mist' | 'none' // effect kinds
 
-const CLOUD_LOOKS: Record<ConditionCode, CloudLook> = {
-  clear:         { low: 0.62, high: 0.78, opacity: 0.5,  tint: 0xeef3fa }, // a few faint wisps
-  partly_cloudy: { low: 0.55, high: 0.7,  opacity: 0.7,  tint: 0xe6edf7 }, // the look you approved
-  cloudy:        { low: 0.4,  high: 0.58, opacity: 0.85, tint: 0xd5dce6 }, // heavy cover
-  rain:          { low: 0.38, high: 0.55, opacity: 0.9,  tint: 0xb4bfce }, // dense and grey
-  thunderstorm:  { low: 0.36, high: 0.52, opacity: 0.92, tint: 0x8e9ab0 }, // dense and dark
-  snow:          { low: 0.42, high: 0.6,  opacity: 0.85, tint: 0xf2f6ff }, // heavy and bright
-  fog:           { low: 0.45, high: 0.65, opacity: 0.7,  tint: 0xdfe5ec }  // a pale even haze
-}
-const DEFAULT_LOOK = CLOUD_LOOKS.partly_cloudy // used until the first weather arrives
-
-// ---------- types ----------
-type PatchKind = 'rain' | 'snow' | 'mist' | 'none' // what the patch looks like
-
-interface Place {
-  lat: number
-  lng: number
-}
-
-interface KindStyle {
-  count: number   // how many particles at full quality
-  size: number    // size of one particle in world units
-  color: number   // hex color
-  opacity: number // 0 to 1
-}
-
-// Look of each kind of patch.
-const STYLES: Record<Exclude<PatchKind, 'none'>, KindStyle> = {
-  rain: { count: 120, size: 1.6, color: 0xcfe6ff, opacity: 0.95 }, // fast blue-white drops
-  snow: { count: 90, size: 2.4, color: 0xffffff, opacity: 1 },     // slow white flakes
-  mist: { count: 40, size: 16, color: 0xffffff, opacity: 0.35 }    // big soft translucent puffs
-}
-
-// What the rest of the app can do with the effects.
-export interface WeatherEffects {
-  setWeather: (code: ConditionCode | null) => void // which weather the clouds and the patch show
-  setPlace: (place: Place | null) => void          // where the patch sits on the globe
-  setEnabled: (on: boolean) => void                // show or hide everything
-  dispose: () => void                              // remove everything and free the memory
-}
-
-// ---------- small helpers ----------
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x))
-
-// 0 below "from", 1 above "to", a smooth S-curve in between.
-const smoothstep = (from: number, to: number, x: number): number => {
-  const t = clamp01((x - from) / (to - from))
-  return t * t * (3 - 2 * t)
-}
-
-// Which kind of patch a weather condition gets.
-function kindFor(code: ConditionCode): PatchKind {
-  switch (code) {
-    case 'rain':
-    case 'thunderstorm':
-      return 'rain'
-    case 'snow':
-      return 'snow'
-    case 'cloudy':
-    case 'partly_cloudy':
-    case 'fog':
-      return 'mist'
-    default:
-      return 'none' // clear: no patch
+// Turn a weather code into an effect kind
+function kindFromCode(code: ConditionCode | null): EffectKind {
+  const c: string = code ?? '' // treat the code as plain text so unknown codes are safe
+  // Switch on the code
+  switch (c) {
+    case 'rain': // rain
+      return 'rain' // fast drops
+    case 'thunderstorm': // storm
+      return 'storm' // fast drops plus flashes
+    case 'snow': // snow
+      return 'snow' // slow flakes
+    case 'cloudy': // cloudy
+    case 'partly_cloudy': // partly cloudy
+    case 'fog': // fog
+      return 'mist' // soft drifting mist
+    default: // clear, unknown or null
+      return 'none' // hidden
   }
 }
 
-// The style of a kind, or null for "none".
-function styleOf(kind: PatchKind): KindStyle | null {
-  return kind === 'none' ? null : STYLES[kind]
+// How many particles each kind uses
+function countFor(kind: EffectKind): number {
+  if (kind === 'none') return 0 // nothing drawn
+  if (kind === 'snow') return 80 // fewer, slower flakes
+  if (kind === 'mist') return 40 // a few big puffs
+  return MAX_PARTICLES // rain and storm use the maximum
 }
 
-// A tiny seeded random generator: the same seed always gives the same clouds.
-function mulberry32(seed: number): () => number {
-  let a = seed
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+// Deterministic pseudo random number from two integers (0..1)
+function hash(ix: number, iy: number): number {
+  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) // combine
+  h = Math.imul(h ^ (h >>> 13), 1274126177) // scramble
+  h = h ^ (h >>> 16) // final mix
+  return (h >>> 0) / 4294967295 // normalise to 0..1
+}
+
+// Smooth interpolation curve
+function smooth(t: number): number {
+  return t * t * (3 - 2 * t) // smoothstep curve
+}
+
+// Value noise that wraps horizontally (so the texture has no seam)
+function valueNoise(x: number, y: number, cellsX: number): number {
+  const cellsY = Math.max(1, cellsX / 2) // vertical cells are half the horizontal ones (2:1 texture)
+  const u = x * cellsX // horizontal position in cell units
+  const v = y * cellsY // vertical position in cell units
+  const ix = Math.floor(u) // cell x
+  const iy = Math.floor(v) // cell y
+  const fx = smooth(u - ix) // smoothed x fraction
+  const fy = smooth(v - iy) // smoothed y fraction
+  const x0 = ((ix % cellsX) + cellsX) % cellsX // wrapped x0
+  const x1 = (x0 + 1) % cellsX // wrapped x1 (wraps to 0 at the right edge)
+  const a = hash(x0, iy) // top left corner
+  const b = hash(x1, iy) // top right corner
+  const c = hash(x0, iy + 1) // bottom left corner
+  const d = hash(x1, iy + 1) // bottom right corner
+  const top = a + (b - a) * fx // blend along the top edge
+  const bottom = c + (d - c) * fx // blend along the bottom edge
+  return top + (bottom - top) * fy // blend top and bottom
+}
+
+// Layered noise for natural looking clouds
+function fbm(x: number, y: number): number {
+  let sum = 0 // accumulated noise
+  let amp = 0.5 // first layer strength
+  let cells = 6 // first layer detail
+  let norm = 0 // total strength for normalising
+  for (let i = 0; i < 4; i++) {
+    sum += valueNoise(x, y, cells) * amp // add this layer
+    norm += amp // remember its strength
+    amp *= 0.5 // next layer is weaker
+    cells *= 2 // next layer is finer
   }
+  return sum / norm // result in 0..1
 }
 
-// Smooth random noise on a grid that wraps around, so the left and right edges of the texture match exactly.
-function makeWrappedNoise(random: () => number, cellsX: number, cellsY: number): (u: number, v: number) => number {
-  const lattice = new Float32Array(cellsX * cellsY) // one random value per grid corner
-  for (let i = 0; i < lattice.length; i++) lattice[i] = random()
-  return (u, v) => {
-    const x = u * cellsX
-    const y = v * cellsY
-    const x0 = Math.floor(x)
-    const y0 = Math.floor(y)
-    const fx = smoothstep(0, 1, x - x0) // smooth blend amounts between the corners
-    const fy = smoothstep(0, 1, y - y0)
-    const xa = ((x0 % cellsX) + cellsX) % cellsX // the corner indexes wrap around the grid
-    const xb = (xa + 1) % cellsX
-    const ya = ((y0 % cellsY) + cellsY) % cellsY
-    const yb = (ya + 1) % cellsY
-    const top = lattice[ya * cellsX + xa] * (1 - fx) + lattice[ya * cellsX + xb] * fx
-    const bottom = lattice[yb * cellsX + xa] * (1 - fx) + lattice[yb * cellsX + xb] * fx
-    return top * (1 - fy) + bottom * fy
-  }
-}
-
-// The cloud picture on a hidden 512x256 canvas. The noise is made ONCE; "paint" redraws it quickly with a new amount of cloud.
-interface CloudLayer {
-  texture: THREE.CanvasTexture
-  paint: (look: CloudLook) => void
-}
-
-function createCloudLayer(): CloudLayer {
-  const width = 512
-  const height = 256
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.wrapS = THREE.RepeatWrapping // the left and right edges join without a visible seam line
-
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return { texture, paint: () => undefined } // no 2D canvas available: no clouds, nothing crashes
-
-  const random = mulberry32(20261208)
-  // Four layers of noise, from big shapes to fine detail. Each layer counts half as much as the one before.
-  const octaves = [
-    { noise: makeWrappedNoise(random, 4, 2), weight: 0.5 },
-    { noise: makeWrappedNoise(random, 8, 4), weight: 0.25 },
-    { noise: makeWrappedNoise(random, 16, 8), weight: 0.125 },
-    { noise: makeWrappedNoise(random, 32, 16), weight: 0.0625 }
-  ]
-  const totalWeight = 0.9375 // the weights added up
-
-  // The noise value of every pixel, calculated once and kept.
-  const field = new Float32Array(width * height)
+// Build the RGBA pixels of the cloud texture (exported for tests)
+export function buildCloudPixels(width = CLOUD_W, height = CLOUD_H): Uint8ClampedArray {
+  const data = new Uint8ClampedArray(width * height * 4) // RGBA bytes
   for (let py = 0; py < height; py++) {
     for (let px = 0; px < width; px++) {
-      let n = 0
-      for (const octave of octaves) n += octave.noise(px / width, py / height) * octave.weight
-      field[py * width + px] = n / totalWeight // back to the 0..1 range
+      const n = fbm(px / width, py / height) // noise 0..1
+      const t = Math.min(1, Math.max(0, (n - 0.5) / 0.22)) // soft threshold ramp
+      const density = t * t * (3 - 2 * t) // smoothstep to cloud density
+      const i = (py * width + px) * 4 // byte index of this pixel
+      data[i] = 255 // red
+      data[i + 1] = 255 // green
+      data[i + 2] = 255 // blue
+      data[i + 3] = Math.round(density * 215) // alpha = cloud thickness
     }
   }
-
-  // Clouds thin out near the poles, where the picture is squeezed. One number per row.
-  const rowFade = new Float32Array(height)
-  for (let py = 0; py < height; py++) {
-    const fromEquator = Math.abs(py / height - 0.5) * 2 // 0 at the equator, 1 at the poles
-    rowFade[py] = 1 - smoothstep(0.7, 1, fromEquator)
-  }
-
-  const image = ctx.createImageData(width, height)
-  for (let i = 0; i < width * height; i++) {
-    image.data[i * 4] = 255     // red, always white
-    image.data[i * 4 + 1] = 255 // green
-    image.data[i * 4 + 2] = 255 // blue
-  }
-
-  // Redraw the clouds for a look: only the see-through value (alpha) of each pixel changes.
-  const paint = (look: CloudLook): void => {
-    for (let py = 0; py < height; py++) {
-      const fade = rowFade[py]
-      for (let px = 0; px < width; px++) {
-        const i = py * width + px
-        const cover = smoothstep(look.low, look.high, field[i]) * fade // only the denser parts become cloud
-        image.data[i * 4 + 3] = Math.round(cover * 255)
-      }
-    }
-    ctx.putImageData(image, 0, 0)
-    texture.needsUpdate = true // tell the graphics card the picture changed
-  }
-
-  return { texture, paint }
+  return data // finished pixels
 }
 
-// A soft round dot, used for rain, snow and mist particles.
-function createSpriteTexture(): THREE.CanvasTexture {
-  const size = 64
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-    gradient.addColorStop(0, 'rgba(255,255,255,1)')   // solid in the middle
-    gradient.addColorStop(0.4, 'rgba(255,255,255,0.6)')
-    gradient.addColorStop(1, 'rgba(255,255,255,0)')   // fully see-through at the edge
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, size, size)
-  }
-  return new THREE.CanvasTexture(canvas)
+// Build a soft round sprite used for particles
+function buildSpriteTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas') // new canvas
+  canvas.width = 32 // width
+  canvas.height = 32 // height
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D // drawing context
+  const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16) // opaque centre, clear edge
+  grad.addColorStop(0, 'rgba(255,255,255,1)') // centre colour
+  grad.addColorStop(1, 'rgba(255,255,255,0)') // edge colour
+  ctx.fillStyle = grad // use the gradient
+  ctx.fillRect(0, 0, 32, 32) // paint it
+  return new THREE.CanvasTexture(canvas) // wrap the canvas as a texture
 }
 
-// ---------- the effects ----------
+// The object EarthGlobe uses (the name matches its import)
+export interface WeatherEffects {
+  setWeather: (code: ConditionCode | null) => void // change the weather shown
+  setPlace: (place: { lat: number; lng: number } | null) => void // move the particle patch
+  setEnabled: (enabled: boolean) => void // show or hide everything
+  dispose: () => void // free everything
+}
+
+// Create the cloud layer and particle patch and attach them to the globe
 export function createGlobeWeatherEffects(globe: GlobeInstance): WeatherEffects {
-  const scene = globe.scene()               // the 3D scene that globe.gl draws
-  const radius = globe.getGlobeRadius()     // the globe's radius in world units (100)
+  const scene = globe.scene() // the three.js scene globe.gl draws
+  const R = globe.getGlobeRadius() // globe radius in scene units
+  const unit = R / 100 // size unit so everything follows the globe size
 
-  // ----- the drifting cloud sphere -----
-  const cloudLayer = createCloudLayer()
-  cloudLayer.paint(DEFAULT_LOOK)            // start with the default look until the first weather arrives
-  const cloudGeometry = new THREE.SphereGeometry(radius * CLOUD_RADIUS_FACTOR, 64, 48)
-  const cloudMaterial = new THREE.MeshBasicMaterial({
-    map: cloudLayer.texture,
-    color: DEFAULT_LOOK.tint,
-    transparent: true,
-    opacity: DEFAULT_LOOK.opacity,
-    depthWrite: false // see-through objects must not block what is behind them
-  })
-  const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial)
-  clouds.raycast = () => {
-    /* clicks pass through the clouds to the globe and the pins */
-  }
-  clouds.renderOrder = 1
-  scene.add(clouds)
+  // ---------- Cloud sphere ----------
+  const cloudCanvas = document.createElement('canvas') // canvas for the cloud picture
+  cloudCanvas.width = CLOUD_W // width
+  cloudCanvas.height = CLOUD_H // height
+  const cloudCtx = cloudCanvas.getContext('2d') as CanvasRenderingContext2D // drawing context
+  const cloudImage = cloudCtx.createImageData(CLOUD_W, CLOUD_H) // empty image of the right size
+  cloudImage.data.set(buildCloudPixels()) // copy our pixels into it (avoids the strict typing error)
+  cloudCtx.putImageData(cloudImage, 0, 0) // paint it onto the canvas
+  const cloudTexture = new THREE.CanvasTexture(cloudCanvas) // cloud texture
+  cloudTexture.colorSpace = THREE.SRGBColorSpace // correct colours
+  cloudTexture.wrapS = THREE.RepeatWrapping // wrap horizontally
+  const cloudMat = new THREE.MeshBasicMaterial({
+    map: cloudTexture, // the cloud picture
+    transparent: true, // use the alpha channel
+    depthWrite: false, // do not block things behind
+    opacity: CLOUD_OPACITY // slightly see through
+  }) // cloud material
+  const cloudGeo = new THREE.SphereGeometry(R * CLOUD_RADIUS_FACTOR, 64, 32) // cloud sphere shape
+  const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat) // cloud mesh
+  cloudMesh.raycast = () => {} // clouds never catch clicks or hovers
+  cloudMesh.renderOrder = 1 // draw after the globe
+  scene.add(cloudMesh) // add to the scene
 
-  // ----- the weather particles (one single Points object) -----
-  const spriteTexture = createSpriteTexture()
-  const positions = new Float32Array(MAX_PARTICLES * 3)         // x, y, z of every particle
-  const positionAttribute = new THREE.BufferAttribute(positions, 3)
-  const pointsGeometry = new THREE.BufferGeometry()
-  pointsGeometry.setAttribute('position', positionAttribute)
-  pointsGeometry.setDrawRange(0, 0)                             // draw nothing until a patch is needed
-  const pointsMaterial = new THREE.PointsMaterial({
-    map: spriteTexture,
-    size: 1,
-    sizeAttenuation: true, // particles look smaller when the camera is far away
-    transparent: true,
-    depthWrite: false
-  })
-  const points = new THREE.Points(pointsGeometry, pointsMaterial)
-  points.frustumCulled = false // the particles move, so the "is it on screen" shortcut would be wrong
-  points.raycast = () => {
-    /* clicks pass through the particles too */
-  }
-  points.renderOrder = 2
-  points.visible = false
-  scene.add(points)
+  // ---------- Particle patch ----------
+  const spriteTexture = buildSpriteTexture() // soft dot
+  const group = new THREE.Group() // holder that sits on the surface
+  group.visible = false // hidden until we have a place and weather
+  scene.add(group) // add to the scene
+  const half = R * 0.12 // half width of the patch
+  const height = R * 0.1 // height of the patch
+  const positions = new Float32Array(MAX_PARTICLES * 3) // x, y, z per particle
+  const speeds = new Float32Array(MAX_PARTICLES) // speed per particle
+  const phases = new Float32Array(MAX_PARTICLES) // sway offset per particle
+  const pGeo = new THREE.BufferGeometry() // particle geometry
+  pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3)) // positions attribute
+  const pMat = new THREE.PointsMaterial({
+    map: spriteTexture, // round soft dots
+    transparent: true, // use alpha
+    depthWrite: false, // do not block things behind
+    sizeAttenuation: true // far dots look smaller
+  }) // particle material
+  const points = new THREE.Points(pGeo, pMat) // the particles
+  points.raycast = () => {} // particles never catch clicks or hovers
+  points.frustumCulled = false // positions change, so never cull
+  points.renderOrder = 2 // draw last
+  group.add(points) // put them in the holder
 
-  // Each particle's place inside the patch: along east, along north and height above the surface.
-  const lx = new Float32Array(MAX_PARTICLES)
-  const ly = new Float32Array(MAX_PARTICLES)
-  const lh = new Float32Array(MAX_PARTICLES)
-  const speed = new Float32Array(MAX_PARTICLES) // a personal speed factor, so they don't all move together
-  const phase = new Float32Array(MAX_PARTICLES) // a personal sway offset
+  // ---------- State ----------
+  let kind: EffectKind = 'none' // current effect kind
+  let place: { lat: number; lng: number } | null = null // current place
+  let enabled = true // master switch
+  const baseColor = new THREE.Color(0xffffff) // particle colour for this kind
+  const white = new THREE.Color(0xffffff) // flash colour
+  let flash = 0 // lightning strength 0..1
+  let nextFlashAt = 0 // time of the next flash in ms
+  let t = 0 // own running clock in ms
+  let rafId = 0 // requestAnimationFrame id (0 = stopped)
+  let last = 0 // time of the previous frame
+  let disposed = false // true after dispose
 
-  // The patch's own axes on the curved surface: "east", "north" and "up" (the surface normal).
-  const origin = new THREE.Vector3()
-  const normal = new THREE.Vector3()
-  const east = new THREE.Vector3()
-  const north = new THREE.Vector3()
-  const reference = new THREE.Vector3()
-
-  // ----- state -----
-  let enabled = true
-  let code: ConditionCode | null = null
-  let place: Place | null = null
-  let kind: PatchKind = 'none'
-  let paintedLook: CloudLook = DEFAULT_LOOK // the look the cloud picture shows right now
-  let targetLook: CloudLook = DEFAULT_LOOK  // the look it should change to
-  let cloudAlpha = 1        // 1 = fully visible, 0 = faded out (used while the look changes)
-  let hasWeather = false    // false until the first weather arrives
-  let degraded = false      // true once the computer proved slow: we use half the particles
-  let disposed = false
-  let flashUntil = 0        // lightning flash ends at this time (ms)
-  let nextFlash = 0         // next lightning flash starts at this time (ms)
-  let frameId = 0
-  let lastTime = performance.now()
-  let elapsed = 0           // seconds since start, used for the swaying
-  let frames = 0            // frame counter for the speed check
-  let frameTimeSum = 0      // total time of those frames
-
-  // The cloud opacity right now (the look's opacity, scaled by the fade).
-  const cloudOpacity = (): number => paintedLook.opacity * cloudAlpha
-
-  // Number of particles to draw right now.
-  const currentCount = (): number => {
-    const style = styleOf(kind)
-    if (!style) return 0
-    return Math.max(8, Math.round(style.count * (degraded ? 0.5 : 1)))
+  // Show or hide the clouds and the patch
+  function updateVisibility(): void {
+    cloudMesh.visible = enabled // clouds follow the master switch
+    group.visible = enabled && kind !== 'none' && place !== null // patch needs weather and a place
   }
 
-  // Show the particles only when enabled, a place is set and the weather needs a patch.
-  const refreshVisibility = (): void => {
-    points.visible = enabled && place !== null && kind !== 'none'
-    if (!points.visible) cloudMaterial.opacity = cloudOpacity() // end any lightning flash
-  }
-
-  // Works out the patch's axes for the current place.
-  const updateBasis = (): void => {
-    if (!place) return
-    const c = globe.getCoords(place.lat, place.lng, SURFACE_LIFT) // 3D position just above the city
-    origin.set(c.x, c.y, c.z)
-    normal.copy(origin).normalize()                // "up" points straight away from the globe center
-    reference.set(0, 1, 0)                         // the world's up direction (toward the north pole)
-    east.crossVectors(reference, normal)
-    if (east.lengthSq() < 1e-6) {                  // standing at a pole: pick another reference
-      reference.set(1, 0, 0)
-      east.crossVectors(reference, normal)
+  // Fill particles with fresh random positions for the current kind
+  function seed(): void {
+    pGeo.setDrawRange(0, countFor(kind)) // draw only the active particles
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      positions[i * 3] = (Math.random() * 2 - 1) * half // x
+      positions[i * 3 + 1] = kind === 'mist' ? Math.random() * height * 0.4 : Math.random() * height // y
+      positions[i * 3 + 2] = (Math.random() * 2 - 1) * half // z
+      speeds[i] =
+        kind === 'snow'
+          ? (0.04 + Math.random() * 0.04) * unit // slow flakes
+          : kind === 'mist'
+            ? (0.01 + Math.random() * 0.02) * unit // very slow drift
+            : (0.25 + Math.random() * 0.15) * unit // fast drops
+      phases[i] = Math.random() * Math.PI * 2 // sway offset
     }
-    east.normalize()
-    north.crossVectors(normal, east).normalize()
+    pGeo.attributes.position.needsUpdate = true // upload to the GPU
   }
 
-  // Puts one particle at a random spot of the patch. "fullHeight" spreads them in height, otherwise it starts at the top.
-  const scatter = (i: number, fullHeight: boolean): void => {
-    lx[i] = (Math.random() * 2 - 1) * PATCH_HALF
-    ly[i] = (Math.random() * 2 - 1) * PATCH_HALF
-    lh[i] = fullHeight ? Math.random() * PATCH_HEIGHT : PATCH_HEIGHT
-    speed[i] = 0.7 + Math.random() * 0.6
-    phase[i] = Math.random() * Math.PI * 2
-  }
-
-  // Switches the patch to a new kind (rain, snow, mist or none).
-  const applyKind = (next: PatchKind): void => {
-    kind = next
-    const style = styleOf(next)
-    if (style) {
-      pointsMaterial.size = style.size
-      pointsMaterial.opacity = style.opacity
-      pointsMaterial.color.setHex(style.color)
-      for (let i = 0; i < MAX_PARTICLES; i++) scatter(i, true)
+  // Style the material for the current kind
+  function styleMaterial(): void {
+    if (kind === 'rain' || kind === 'storm') {
+      baseColor.set(0xaed4ff) // blue white
+      pMat.size = 1.1 * unit // small drops
+      pMat.opacity = 0.8 // fairly visible
+    } else if (kind === 'snow') {
+      baseColor.set(0xffffff) // white
+      pMat.size = 1.8 * unit // bigger flakes
+      pMat.opacity = 0.9 // bright
+    } else {
+      baseColor.set(0xdfe6ee) // grey white mist
+      pMat.size = 16 * unit // large soft puffs
+      pMat.opacity = 0.18 // very faint
     }
-    pointsGeometry.setDrawRange(0, currentCount())
-    refreshVisibility()
+    pMat.color.copy(baseColor) // apply the colour
+    pMat.needsUpdate = true // refresh the material
   }
 
-  // Moves every particle a little and writes its world position.
-  const updateParticles = (dt: number): void => {
-    const count = currentCount()
+  // Place the holder on the globe with its up axis pointing away from the centre
+  function placeGroup(): void {
+    if (!place) return // nothing to place
+    const p = globe.getCoords(place.lat, place.lng, 0.005) // surface position
+    group.position.set(p.x, p.y, p.z) // move there
+    const normal = new THREE.Vector3(p.x, p.y, p.z).normalize() // direction away from the centre
+    group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal) // rotate local up onto it
+  }
+
+  // Move particles by dt (1 = one frame at 60 fps)
+  function stepParticles(dt: number): void {
+    const count = countFor(kind) // active particles
     for (let i = 0; i < count; i++) {
-      if (kind === 'rain') {
-        lh[i] -= 32 * speed[i] * dt                // fast fall
-        lx[i] += 2.5 * dt                          // a slight slant, like wind
-        if (lh[i] < 0 || lx[i] > PATCH_HALF) scatter(i, false) // back to the top
-      } else if (kind === 'snow') {
-        lh[i] -= 4 * speed[i] * dt                 // slow fall
-        lx[i] += Math.sin(elapsed * 0.9 + phase[i]) * 1.4 * dt // gentle sway
-        if (lh[i] < 0) scatter(i, false)
-      } else if (kind === 'mist') {
-        lx[i] += 1.4 * speed[i] * dt               // slow drift
-        if (lx[i] > PATCH_HALF) lx[i] = -PATCH_HALF
-        lh[i] = 1.5 + Math.sin(elapsed * 0.3 + phase[i]) // hover just above the ground
-      }
-      const j = i * 3
-      positions[j] = origin.x + east.x * lx[i] + north.x * ly[i] + normal.x * lh[i]
-      positions[j + 1] = origin.y + east.y * lx[i] + north.y * ly[i] + normal.y * lh[i]
-      positions[j + 2] = origin.z + east.z * lx[i] + north.z * ly[i] + normal.z * lh[i]
-    }
-    positionAttribute.needsUpdate = true           // tell the graphics card the positions changed
-  }
-
-  // One animation step, repeated about 60 times a second.
-  const tick = (now: number): void => {
-    if (disposed) return
-    frameId = requestAnimationFrame(tick)
-    const rawDt = (now - lastTime) / 1000          // real seconds since the last frame
-    lastTime = now
-    const dt = Math.min(rawDt, 0.05)               // cap it, so a pause never makes a jump
-    elapsed += dt
-
-    if (enabled) {
-      clouds.rotation.y += CLOUD_SPIN * dt * 60    // slow drift, the same speed on any frame rate
-
-      // A new weather: fade the old clouds out, repaint them while they are invisible, then fade the new ones in.
-      if (targetLook !== paintedLook) {
-        cloudAlpha = Math.max(0, cloudAlpha - dt / FADE_OUT)
-        if (cloudAlpha === 0) {
-          paintedLook = targetLook
-          cloudLayer.paint(paintedLook)
-          cloudMaterial.color.setHex(paintedLook.tint)
-        }
-      } else if (cloudAlpha < 1) {
-        cloudAlpha = Math.min(1, cloudAlpha + dt / FADE_IN)
-      }
-
-      let flashing = false                         // true during a lightning flash
-      if (points.visible) {
-        updateParticles(dt)
-        const style = styleOf(kind)
-        if (style) {
-          if (code === 'thunderstorm' && now > nextFlash) {
-            flashUntil = now + 160                 // a short flash...
-            nextFlash = now + 4000 + Math.random() * 5000 // ...every 4 to 9 seconds
-          }
-          flashing = now < flashUntil
-          pointsMaterial.opacity = flashing ? 1 : style.opacity
-          pointsMaterial.color.setHex(flashing ? 0xffffff : style.color)
-        }
-      }
-      cloudMaterial.opacity = flashing ? 1 : cloudOpacity() // the clouds light up during a flash
-
-      // Speed check: if the average frame is slow, use half the particles (and never go back up).
-      if (rawDt < 0.25) {                          // ignore the first frame after a pause
-        frames++
-        frameTimeSum += rawDt
-      }
-      if (frames >= 90) {
-        if (!degraded && frameTimeSum / frames > SLOW_FRAME_SECONDS) {
-          degraded = true
-          pointsGeometry.setDrawRange(0, currentCount())
-        }
-        frames = 0
-        frameTimeSum = 0
-      }
-    }
-  }
-
-  // Pause the loop while the window is hidden, and restart it when it comes back.
-  const onVisibility = (): void => {
-    if (document.hidden) {
-      cancelAnimationFrame(frameId)
-      frameId = 0
-    } else if (frameId === 0 && !disposed) {
-      lastTime = performance.now()
-      frameId = requestAnimationFrame(tick)
-    }
-  }
-  document.addEventListener('visibilitychange', onVisibility)
-  if (!document.hidden) frameId = requestAnimationFrame(tick)
-
-  return {
-    setWeather: (next) => {
-      code = next
-      if (next === 'thunderstorm') nextFlash = performance.now() + 2000 // first flash after 2 seconds
-
-      // The clouds: the first weather is shown at once, later changes fade through the tick loop.
-      const look = next ? CLOUD_LOOKS[next] : DEFAULT_LOOK
-      if (!hasWeather) {
-        hasWeather = true
-        targetLook = look
-        paintedLook = look
-        cloudAlpha = 1
-        cloudLayer.paint(look)
-        cloudMaterial.color.setHex(look.tint)
+      const ix = i * 3 // x index
+      if (kind === 'mist') {
+        positions[ix] += speeds[i] * dt // drift sideways
+        if (positions[ix] > half) positions[ix] -= half * 2 // wrap right to left
       } else {
-        targetLook = look
+        positions[ix + 1] -= speeds[i] * dt // fall down
+        if (kind === 'snow') positions[ix] += Math.sin(t * 0.002 + phases[i]) * 0.03 * unit * dt // sway
+        if (positions[ix + 1] < 0) positions[ix + 1] += height // respawn at the top
       }
+    }
+    if (count > 0) pGeo.attributes.position.needsUpdate = true // upload to the GPU
+  }
 
-      // The patch above the city.
-      const nextKind = next ? kindFor(next) : 'none'
-      if (nextKind !== kind) applyKind(nextKind)   // rain -> thunderstorm keeps the same particles
+  // Lightning for thunderstorms
+  function stepFlash(dt: number): void {
+    if (kind !== 'storm') {
+      flash = 0 // no flash outside storms
+      cloudMat.opacity = CLOUD_OPACITY // normal clouds
+      return // done
+    }
+    if (t >= nextFlashAt) {
+      flash = 1 // start a flash
+      nextFlashAt = t + 3000 + Math.random() * 9000 // next one in 3 to 12 seconds
+    }
+    flash = Math.max(0, flash - 0.08 * dt) // fade out
+    pMat.color.copy(baseColor).lerp(white, flash) // drops turn white
+    cloudMat.opacity = CLOUD_OPACITY + (1 - CLOUD_OPACITY) * flash // clouds brighten
+  }
+
+  // One animation frame
+  function frame(now: number): void {
+    if (disposed) return // stop after dispose
+    rafId = requestAnimationFrame(frame) // schedule the next frame
+    const dt = Math.min(5, (now - last) / 16.667) // frames since last time, clamped
+    last = now // remember this time
+    t += dt * 16.667 // advance the own clock
+    cloudMesh.rotation.y += CLOUD_SPIN * dt // spin the clouds
+    stepParticles(dt) // move particles
+    stepFlash(dt) // lightning
+  }
+
+  // Start the loop (only when enabled and the window is visible)
+  function start(): void {
+    if (rafId || disposed || !enabled || document.hidden) return // nothing to do
+    last = performance.now() // avoid a big first step
+    rafId = requestAnimationFrame(frame) // go
+  }
+
+  // Stop the loop
+  function stop(): void {
+    if (rafId) cancelAnimationFrame(rafId) // cancel the pending frame
+    rafId = 0 // mark as stopped
+  }
+
+  // Pause when the window is hidden, resume when visible
+  function onVisibility(): void {
+    if (document.hidden) stop() // pause
+    else start() // resume
+  }
+  document.addEventListener('visibilitychange', onVisibility) // listen for it
+  updateVisibility() // set the starting visibility
+  start() // start now if allowed
+
+  // ---------- Public API ----------
+  return {
+    // Change the weather shown
+    setWeather(code) {
+      kind = kindFromCode(code) // pick the kind
+      styleMaterial() // update the look
+      seed() // fresh particles
+      nextFlashAt = t + 1500 // first flash soon
+      updateVisibility() // show or hide
     },
-
-    setPlace: (next) => {
-      place = next
-      if (next) {
-        updateBasis()
-        for (let i = 0; i < MAX_PARTICLES; i++) scatter(i, true) // a fresh patch at the new place
-      }
-      refreshVisibility()
+    // Move the patch to a place (or hide it)
+    setPlace(next) {
+      place = next // remember it
+      if (place) placeGroup() // move and orient
+      updateVisibility() // show or hide
     },
-
-    setEnabled: (on) => {
-      enabled = on
-      clouds.visible = on
-      refreshVisibility()
+    // Turn everything on or off
+    setEnabled(next) {
+      enabled = next // remember it
+      updateVisibility() // show or hide
+      if (enabled) start() // resume the loop
+      else stop() // pause the loop
     },
-
-    dispose: () => {
-      disposed = true
-      cancelAnimationFrame(frameId)
-      document.removeEventListener('visibilitychange', onVisibility)
-      scene.remove(clouds, points)
-      cloudGeometry.dispose()
-      cloudMaterial.dispose()
-      cloudLayer.texture.dispose()
-      pointsGeometry.dispose()
-      pointsMaterial.dispose()
-      spriteTexture.dispose()
+    // Free everything
+    dispose() {
+      disposed = true // stop the loop for good
+      stop() // cancel the pending frame
+      document.removeEventListener('visibilitychange', onVisibility) // remove the listener
+      scene.remove(cloudMesh) // remove the clouds
+      scene.remove(group) // remove the particles
+      cloudGeo.dispose() // free cloud geometry
+      cloudMat.dispose() // free cloud material
+      cloudTexture.dispose() // free cloud texture
+      pGeo.dispose() // free particle geometry
+      pMat.dispose() // free particle material
+      spriteTexture.dispose() // free sprite texture
     }
   }
 }
