@@ -8,6 +8,7 @@ import { getTheme } from '../../theme/conditionTheme'    // condition -> backgro
 import { countryName } from '../../utils/country'        // "IN" -> "India"
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
 import { placeLabel, whole } from '../../utils/weatherView' // display helpers
+import WeatherParticles from '../effects/WeatherParticles' // NEW: rain, snow and mist over the photo
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
 import UpdatedLabel from '../shell/UpdatedLabel'         // "Updated 3 min ago"
 import CityPager from './CityPager'                      // the 01 02 03 pager
@@ -33,12 +34,10 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
   const from = weather.units.temperature                         // the unit the backend used, e.g. "C"
   const t = (value: number): number => whole(convertTemp(value, from, units))
 
-  // The huge word in the background is the COUNTRY ("China"); with no country it falls back to the city name.
-  const country = countryName(weather.location.country)
-  const bigName = country || weather.location.name || placeLabel(weather.location)
-
-  // The small line above the headline is the CITY ("Shanghai").
+  // The CITY is the big word in the background ("Shanghai"); the country is the small line.
   const cityLine = weather.location.name || placeLabel(weather.location)
+  const country = countryName(weather.location.country)         // "China", or empty
+  const bigName = cityLine                                       // NEW: the city, not the country
 
   // The photo of this place (null while loading, or when none exists).
   const photo = usePlacePhoto(cityLine, weather.location.country)
@@ -48,7 +47,7 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
   const [loadedUrl, setLoadedUrl] = useState('')
   const photoReady = photo !== null && loadedUrl === photo.url
 
-  // Long names ("United Kingdom") get a smaller font so they never get cut off at the edges.
+  // Long names ("Rio de Janeiro") get a smaller font so they never get cut off at the edges.
   const bigFontSize = `clamp(48px, min(12vw, ${100 / Math.max(bigName.length, 6)}vw), 200px)`
 
   return (
@@ -70,17 +69,24 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
       {/* LAYER 3: a dark fade so the small text stays readable on bright photos. */}
       <div className="places-shade" />
 
-      {/* The huge, faded country name; the photo shows through the letters. */}
-      <div className="places-bigname" style={{ fontSize: bigFontSize }} aria-hidden="true">
+      {/* NEW: falling rain, snow or mist over the photo. */}
+      <WeatherParticles code={condition.code} />
+
+      {/* The huge, faded city name. NEW: a soft dark halo so it stays readable on bright photos. */}
+      <div
+        className="places-bigname"
+        style={{ fontSize: bigFontSize, filter: 'drop-shadow(0 4px 24px rgba(0, 0, 0, 0.55))' }}
+        aria-hidden="true"
+      >
         {bigName}
       </div>
 
       {/* A small credit for the picture. */}
       {photoReady && <div className="places-credit">Photo: Wikipedia ({photo.title})</div>}
 
-      {/* The text block: city, condition, summary, the update time and the button that opens the globe. */}
+      {/* The text block: country, condition, summary, the update time and the button that opens the globe. */}
       <div className="places-info">
-        <span className="places-country">{cityLine}</span>
+        {country && <span className="places-country">{country}</span>}
         <h1 className="places-condition">
           {theme.icon} {weather.current.headline}
         </h1>
