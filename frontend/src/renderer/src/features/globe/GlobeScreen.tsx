@@ -1,19 +1,19 @@
 import type { WeatherResponse } from '../../api/types'   // contract types
+import { useAmbient } from '../../state/ambient'         // NEW: is ambient mode open?
 import { useSettings } from '../../state/settings'       // chosen units
 import { useWeatherUi } from '../../state/weatherUi'     // selected day
 import { getTheme } from '../../theme/conditionTheme'    // condition -> icon
 import { weekdayName } from '../../utils/format'         // date -> weekday
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
-import AlertsBell from './AlertsBell'  
-import AmbientMode from './AmbientMode'                  // calm sound mode                  // alerts bell
+import AlertsBell from './AlertsBell'                    // alerts bell
+import AmbientMode from './AmbientMode'                  // calm sound and cinema mode
 import AntipodeButton from './AntipodeButton'            // other side of the Earth
 import EarthGlobe from './EarthGlobe'                    // the 3D Earth
 import SavedDrawer from './SavedDrawer'                  // saved cities drawer
 import SearchBar from './SearchBar'                      // search box
 import WeatherTint from './WeatherTint'                  // weather glow
-import './globe.css'              
-            // calm sound mode                       // screen styles
+import './globe.css'                                     // screen styles
 
 interface GlobeScreenProps {
   weather: WeatherResponse                               // weather of the shown city
@@ -22,6 +22,7 @@ interface GlobeScreenProps {
 function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi() // picked day
   const units = useSettings((state) => state.units)      // °C or °F
+  const ambient = useAmbient((state) => state.on)        // NEW: in ambient mode only the globe stays
 
   const day = weather.daily[selectedDayIndex]            // picked day's data
   const isToday = selectedDayIndex === 0                 // today uses live data
@@ -39,77 +40,81 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
         <EarthGlobe weatherCode={condition.code} />
       </div>
 
-      {/* weather glow */}
-      <WeatherTint code={condition.code} isDay={condition.isDay} />
+      {/* weather glow (hidden in ambient mode) */}
+      {!ambient && <WeatherTint code={condition.code} isDay={condition.isDay} />}
 
-      {/* panels */}
-      <div className="globe-overlay">
-        {/* top left: current weather and hours */}
-        <div className="col-left">
-          <aside className="panel glass-dark panel-left">
-            <div className="panel-location">📍 {placeLabel(weather.location)}</div>
-            <div className="panel-temp">
-              {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
-            </div>
-            <div className="panel-headline">
-              {icon} {isToday ? weather.current.headline : day.headline}
-            </div>
-            <p className="panel-summary">{isToday ? weather.current.summary : day.summary}</p>
+      {/* panels (hidden in ambient mode) */}
+      {!ambient && (
+        <div className="globe-overlay">
+          {/* top left: current weather and hours */}
+          <div className="col-left">
+            <aside className="panel glass-dark panel-left">
+              <div className="panel-location">📍 {placeLabel(weather.location)}</div>
+              <div className="panel-temp">
+                {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
+              </div>
+              <div className="panel-headline">
+                {icon} {isToday ? weather.current.headline : day.headline}
+              </div>
+              <p className="panel-summary">{isToday ? weather.current.summary : day.summary}</p>
 
-            <div className="panel-stats">
-              <span>💨 {whole(convertSpeed(weather.current.windSpeed, weather.units.speed, units))} {speedLabel(units)}</span>
-              <span>💧 {whole(weather.current.humidity)}%</span>
-              <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
-            </div>
+              <div className="panel-stats">
+                <span>💨 {whole(convertSpeed(weather.current.windSpeed, weather.units.speed, units))} {speedLabel(units)}</span>
+                <span>💧 {whole(weather.current.humidity)}%</span>
+                <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
+              </div>
 
-            {weather.alerts.length > 0 && (
-              <div className="panel-alert">⚠️ {weather.alerts[0].headline}</div>
+              {weather.alerts.length > 0 && (
+                <div className="panel-alert">⚠️ {weather.alerts[0].headline}</div>
+              )}
+            </aside>
+
+            {hours.length > 0 && (
+              <div className="panel glass-dark hourly">
+                {hours.map((h, i) => (
+                  <div key={h.time} className="hour-row">
+                    <span className="hour-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
+                    <span className="hour-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
+                    <span className="hour-temp">{t(h.temperature)}°</span>
+                    <span className="hour-rain">💧 {whole(h.precipProbability)}%</span>
+                  </div>
+                ))}
+              </div>
             )}
+          </div>
+
+          {/* top center: search and the antipode button */}
+          <div className="search-wrap">
+            <SearchBar />
+          </div>
+          <AntipodeButton />
+
+          {/* top right: alerts */}
+          <AlertsBell alerts={weather.alerts} />
+
+          {/* bottom right: 7-day forecast */}
+          <aside className="panel glass-dark panel-right">
+            <div className="panel-title">7-day forecast</div>
+            {weather.daily.map((d, index) => (
+              <button
+                key={d.date}
+                className={index === selectedDayIndex ? 'forecast-row active' : 'forecast-row'}
+                onClick={() => selectDay(index)}
+              >
+                <span className="forecast-day">{weekdayName(d.date)}</span>
+                <span className="forecast-icon">{getTheme(d.condition.code, true).icon}</span>
+                <span className="forecast-temps">{t(d.tempMax)}° / {t(d.tempMin)}°</span>
+              </button>
+            ))}
           </aside>
-
-          {hours.length > 0 && (
-            <div className="panel glass-dark hourly">
-              {hours.map((h, i) => (
-                <div key={h.time} className="hour-row">
-                  <span className="hour-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
-                  <span className="hour-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
-                  <span className="hour-temp">{t(h.temperature)}°</span>
-                  <span className="hour-rain">💧 {whole(h.precipProbability)}%</span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
+      )}
 
-        {/* top center: search and the antipode button */}
-        <div className="search-wrap">
-          <SearchBar />
-        </div>
-        <AntipodeButton />
+      {/* saved cities drawer (hidden in ambient mode) */}
+      {!ambient && <SavedDrawer />}
 
-        {/* top right: alerts */}
-        <AlertsBell alerts={weather.alerts} />
-
-        {/* bottom right: 7-day forecast */}
-        <aside className="panel glass-dark panel-right">
-          <div className="panel-title">7-day forecast</div>
-          {weather.daily.map((d, index) => (
-            <button
-              key={d.date}
-              className={index === selectedDayIndex ? 'forecast-row active' : 'forecast-row'}
-              onClick={() => selectDay(index)}
-            >
-              <span className="forecast-day">{weekdayName(d.date)}</span>
-              <span className="forecast-icon">{getTheme(d.condition.code, true).icon}</span>
-              <span className="forecast-temps">{t(d.tempMax)}° / {t(d.tempMin)}°</span>
-            </button>
-          ))}
-        </aside>
-      </div>
-
-      {/* saved cities drawer */}
-      <SavedDrawer />
-            <AmbientMode code={condition.code} />
+      {/* the Ambient button, or the cinema layer while ambient mode is open */}
+      <AmbientMode code={condition.code} />
     </div>
   )
 }

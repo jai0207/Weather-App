@@ -1,90 +1,78 @@
 import { useEffect, useState } from 'react'               // React hooks
 import type { ConditionCode } from '../../api/types'      // weather codes
+import { useAmbient } from '../../state/ambient'          // is ambient open?
+import { useLocations } from '../../state/locations'      // shown city
+import './ambient.css'                                    // styles
 
-// Starts a looping noise sound for the weather and returns a function that stops it
-function startSound(code: ConditionCode): () => void {
-  const ctx = new AudioContext()                          // the audio engine
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate) // 4 seconds
-  const data = buffer.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1  // white noise
+// Every mp3 in the sounds folder
+const files = import.meta.glob('../../assets/sounds/*.mp3', {
+  eager: true, query: '?url', import: 'default'
+}) as Record<string, string>
 
-  const source = ctx.createBufferSource()
-  source.buffer = buffer
-  source.loop = true                                      // repeat forever
-
-  const wet = code === 'rain' || code === 'thunderstorm'  // rainy weather
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'lowpass'                                 // remove harsh highs
-  filter.frequency.value = wet ? 2500 : 450               // rain is brighter than wind
-
-  const gain = ctx.createGain()
-  gain.gain.value = 0.12                                  // keep it soft
-
-  const wave = ctx.createOscillator()                     // slow swell, like gusts
-  wave.frequency.value = 0.12
-  const depth = ctx.createGain()
-  depth.gain.value = 0.05
-  wave.connect(depth).connect(gain.gain)
-
-  source.connect(filter).connect(gain).connect(ctx.destination)
-  source.start()
-  wave.start()
-
-  // Thunderstorms get a low rumble now and then
-  const thunder = code === 'thunderstorm'
-    ? window.setInterval(() => {
-        const rumble = ctx.createBufferSource()
-        rumble.buffer = buffer
-        const low = ctx.createBiquadFilter()
-        low.type = 'lowpass'
-        low.frequency.value = 120                         // deep sound only
-        const fade = ctx.createGain()
-        fade.gain.setValueAtTime(0.9, ctx.currentTime)
-        fade.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 3)
-        rumble.connect(low).connect(fade).connect(ctx.destination)
-        rumble.start()
-        rumble.stop(ctx.currentTime + 3)
-      }, 9000)
-    : undefined
-
-  return () => {
-    window.clearInterval(thunder)                         // stop the rumbles
-    void ctx.close()                                      // stop all sound
-  }
+// Recording for each kind of weather
+const SOUND: Record<ConditionCode, string> = {
+  clear: 'birds', partly_cloudy: 'birds', cloudy: 'wind', fog: 'wind',
+  snow: 'wind', rain: 'rain', thunderstorm: 'thunder'
 }
 
 function AmbientMode({ code }: { code: ConditionCode }): React.JSX.Element {
-  const [on, setOn] = useState(false)                     // is ambient mode open?
+  const { on, setOn } = useAmbient()                      // open / close
+  const [now, setNow] = useState(new Date())              // clock
+  const { savedCities, activeCityId, previewCity } = useLocations()
+  const name = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? '' // shown city
+  const url = files[`../../assets/sounds/${SOUND[code]}.mp3`] // file for this weather
 
-  useEffect(() => (on ? startSound(code) : undefined), [on, code]) // sound follows the weather
+  // Leaving the Globe screen closes ambient mode
+  useEffect(() => () => setOn(false), [setOn])
 
+  // Play with a gentle fade in
   useEffect(() => {
+    if (!on || !url) return undefined
+    const audio = new Audio(url)
+    audio.loop = true                                     // repeat
+    audio.volume = 0                                      // start silent
+    audio.play().catch((e) => console.warn('Sound could not play', e))
+    const fade = setInterval(() => {
+      audio.volume = Math.min(0.4, audio.volume + 0.02)   // rise to 0.4
+    }, 100)
+    return () => {
+      clearInterval(fade)
+      audio.pause()
+    }
+  }, [on, url])
+
+  // Clock and Esc key
+  useEffect(() => {
+    if (!on) return undefined
+    setNow(new Date())
+    const tick = setInterval(() => setNow(new Date()), 1000)
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setOn(false)                // Esc leaves
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  const button: React.CSSProperties = {
-    position: 'absolute', padding: '8px 16px', borderRadius: 999, cursor: 'pointer', color: '#fff',
-    background: 'rgba(10, 20, 40, 0.88)', border: '1px solid rgba(255, 255, 255, 0.25)'
-  }
+    return () => {
+      clearInterval(tick)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [on, setOn])
 
   if (!on) {
     return (
-      <button style={{ ...button, left: 150, bottom: 24, zIndex: 30 }} onClick={() => setOn(true)}>
+      <button className="ambient-start" onClick={() => setOn(true)}>
         🎧 Ambient
       </button>
     )
   }
 
-  // A see-through layer above the panels and buddy, with a dark edge
   return (
-    <div style={{ position: 'absolute', inset: 0, zIndex: 50, boxShadow: 'inset 0 0 200px 80px #000' }}>
-      <div className="globe-screen" style={{ display: 'none' }} />
-      <button style={{ ...button, right: 24, bottom: 24 }} onClick={() => setOn(false)}>
-        Exit ambient
+    <div className="ambient">
+      <div className="ambient-text">
+        <div className="ambient-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+        <div className="ambient-city">{name}</div>
+        {!url && <div>Missing {SOUND[code]}.mp3</div>}
+      </div>
+      <button className="ambient-exit" onClick={() => setOn(false)}>
+        Exit (Esc)
       </button>
     </div>
   )
