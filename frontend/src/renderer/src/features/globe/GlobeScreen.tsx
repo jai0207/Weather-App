@@ -5,13 +5,15 @@ import { getTheme } from '../../theme/conditionTheme'    // condition -> icon
 import { weekdayName } from '../../utils/format'         // date -> weekday
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
-import AlertsBell from './AlertsBell'                    // alerts bell
+import AlertsBell from './AlertsBell'  
+import AmbientMode from './AmbientMode'                  // calm sound mode                  // alerts bell
 import AntipodeButton from './AntipodeButton'            // other side of the Earth
 import EarthGlobe from './EarthGlobe'                    // the 3D Earth
 import SavedDrawer from './SavedDrawer'                  // saved cities drawer
 import SearchBar from './SearchBar'                      // search box
 import WeatherTint from './WeatherTint'                  // weather glow
-import './globe.css'                                     // screen styles
+import './globe.css'              
+            // calm sound mode                       // screen styles
 
 interface GlobeScreenProps {
   weather: WeatherResponse                               // weather of the shown city
@@ -107,6 +109,7 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
 
       {/* saved cities drawer */}
       <SavedDrawer />
+            <AmbientMode code={condition.code} />
     </div>
   )
 }

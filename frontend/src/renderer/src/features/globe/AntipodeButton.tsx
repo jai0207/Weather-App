@@ -16,7 +16,7 @@ function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): num
 // What we remember after digging
 interface Dig {
   from: string                                            // where we started
-  back: PreviewCity | null                                // preview to restore
+  back: PreviewCity                                       // city to fly back to
   target: PreviewCity                                     // city we landed in
   km: number                                              // distance from the exact spot
 }
@@ -32,7 +32,7 @@ function AntipodeButton(): React.JSX.Element | null {
 
   const handleClick = (): void => {
     if (flipped) {
-      setPreviewCity(dig.back)                            // go back where we were
+      setPreviewCity(dig.back)                            // the globe flies back
       setDig(null)
       return
     }
@@ -48,7 +48,9 @@ function AntipodeButton(): React.JSX.Element | null {
       }
     }
     const target = { name: best[0], country: best[1], lat: best[2], lon: best[3] }
-    setDig({ from: place.name, back: previewCity, target, km })
+    // Always remember a real place to return to, even if it was a saved city
+    const back = { name: place.name, country: place.country, lat: place.lat, lon: place.lon }
+    setDig({ from: place.name, back, target, km })
     setPreviewCity(target)                                // the globe flies there
   }
 
