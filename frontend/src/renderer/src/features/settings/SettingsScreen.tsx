@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'                    // React hooks
 import { useSettings, type Units } from '../../state/settings' // the saved settings + actions
 import './settings.css'                                         // styles for this screen
 
@@ -18,9 +19,10 @@ interface ToggleProps {
   title: string                                                // heading text
   value: boolean                                               // current setting
   onChange: (value: boolean) => void                           // saves the new setting
+  hint?: string                                                // optional small explanation under the switch
 }
 
-function Toggle({ title, value, onChange }: ToggleProps): React.JSX.Element {
+function Toggle({ title, value, onChange, hint }: ToggleProps): React.JSX.Element {
   return (
     <section className="settings-section">
       <h2 className="settings-label">{title}</h2>
@@ -35,6 +37,7 @@ function Toggle({ title, value, onChange }: ToggleProps): React.JSX.Element {
           </button>
         ))}
       </div>
+      {hint && <p className="settings-note">{hint}</p>}
     </section>
   )
 }
@@ -45,6 +48,31 @@ function SettingsScreen(): React.JSX.Element {
     units, displayName, showBuddy, buddyVoiceEnabled,
     setUnits, setDisplayName, setShowBuddy, setBuddyVoiceEnabled
   } = useSettings()
+
+  // The desktop settings live in the main process; null until they have arrived (or if they cannot be read).
+  const [desktop, setDesktop] = useState<AppSettings | null>(null)
+
+  useEffect(() => {
+    // An old preload (or a plain browser) has no desktop API: skip it and simply hide those switches.
+    if (typeof window.api?.getAppSettings !== 'function') return
+    window.api
+      .getAppSettings()
+      .then(setDesktop)                                        // show the desktop switches
+      .catch(() => setDesktop(null))                           // any problem: keep them hidden
+  }, [])
+
+  // Switch "keep running in the tray" and remember it.
+  const changeCloseToTray = (value: boolean): void => {
+    setDesktop((d) => (d ? { ...d, closeToTray: value } : d))  // update the screen at once
+    void window.api.setCloseToTray(value)                      // save it in the main process
+  }
+
+  // Switch "start with Windows"; the main process answers with the real result.
+  const changeOpenAtLogin = (value: boolean): void => {
+    window.api.setOpenAtLogin(value).then((actual) => {
+      setDesktop((d) => (d ? { ...d, openAtLogin: actual } : d))
+    })
+  }
 
   return (
     <div className="settings">
@@ -83,6 +111,28 @@ function SettingsScreen(): React.JSX.Element {
         {/* The two buddy switches. */}
         <Toggle title="Weather buddy" value={showBuddy} onChange={setShowBuddy} />
         <Toggle title="Buddy voice" value={buddyVoiceEnabled} onChange={setBuddyVoiceEnabled} />
+
+        {/* The desktop switches: only shown once the main process has answered. */}
+        {desktop && (
+          <>
+            <Toggle
+              title="Keep running in the tray"
+              value={desktop.closeToTray}
+              onChange={changeCloseToTray}
+              hint="The window's close button hides the app. Quit from the tray icon."
+            />
+            <Toggle
+              title="Start with Windows"
+              value={desktop.openAtLogin}
+              onChange={changeOpenAtLogin}
+              hint={
+                desktop.loginSupported
+                  ? 'Starts quietly in the tray when you sign in.'
+                  : 'Works in the installed app, not while running npm run dev.'
+              }
+            />
+          </>
+        )}
 
         <p className="settings-note">Your settings are saved on this computer.</p>
       </div>
