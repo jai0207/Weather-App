@@ -1,0 +1,57 @@
+/* The whole screen: centres the card. */
+.focus {
+  height: 100%;                          /* fill the page area */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;                      /* scroll if the window is short */
+  background: linear-gradient(160deg, #12264a, #0a1428); /* dark blue */
+  color: #fff;
+}
+
+.focus-card {
+  width: 420px;
+  max-width: 90%;
+  padding: 28px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06); /* soft glass */
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.focus-phase { font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
+.focus-time { font-size: 88px; font-weight: 600; line-height: 1.1; margin: 6px 0 18px; font-variant-numeric: tabular-nums; }
+
+.focus-label { margin: 22px 0 8px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; font-weight: 500; }
+.focus-note { margin: 10px 0 0; font-size: 12px; opacity: 0.6; }
+
+.focus-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
+
+.focus-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  text-transform: capitalize;            /* "rain" shows as "Rain" */
+}
+.focus-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+.focus-btn:disabled { opacity: 0.4; cursor: default; }
+.focus-btn.active { background: #fff; color: #0a1428; font-weight: 600; } /* chosen option */
+.focus-btn.main { background: #fff; color: #0a1428; font-weight: 600; min-width: 110px; }
+
+.focus-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: 0.85; }
+.focus-field input {
+  width: 90px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  text-align: center;
+}
+.focus-field input:disabled { opacity: 0.5; }
+
+.focus-volume { width: 70%; margin-top: 8px; }

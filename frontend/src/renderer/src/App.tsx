@@ -12,6 +12,7 @@ import Sidebar from './features/shell/Sidebar'         // the screen buttons
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 import PlacesScreen from './features/places/PlacesScreen' // the places screen
+import FocusScreen from './features/focus/FocusScreen' // the focus timer screen (NEW)
 import SettingsScreen from './features/settings/SettingsScreen' // the settings screen
 
 type Status = 'loading' | 'ready' | 'error'            // state of a weather request
@@ -176,10 +177,11 @@ function App(): React.JSX.Element {
         {view === 'dashboard' && <Dashboard weather={weather} />}
         {view === 'places' && <PlacesScreen weather={weather} />}
         {view === 'globe' && <GlobeScreen weather={weather} />}
+        {view === 'focus' && <FocusScreen />}
         {view === 'settings' && <SettingsScreen />}
 
-        {/* The buddy appears on every screen except Settings. "Best time" always means the coming hours. */}
-        {showBuddy && view !== 'settings' && (
+        {/* The buddy appears on every screen except Settings and Focus. "Best time" always means the coming hours. */}
+        {showBuddy && view !== 'settings' && view !== 'focus' && (
           <Buddy code={buddyCondition.code} isDay={buddyCondition.isDay} hours={nextHours(weather)} />
         )}
 

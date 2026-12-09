@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react'                      // React hook
 import { useView, type View } from '../../state/view'  // which screen is showing + how to change it
 import { useSidebar } from '../../state/sidebar'       // open / rail / hidden state
@@ -16,6 +15,7 @@ const ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
   { id: 'places', label: 'Places', icon: '📍' },
   { id: 'globe', label: 'Globe', icon: '🌍' },
+  { id: 'focus', label: 'Focus', icon: '⏱️' },
   { id: 'settings', label: 'Settings', icon: '⚙️' }
 ]
 
