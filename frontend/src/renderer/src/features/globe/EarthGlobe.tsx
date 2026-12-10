@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react' // React hooks
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useAmbient } from '../../state/ambient'           // is ambient mode open? is the tour running?
+import { useFlight } from '../../state/flight'             // NEW: the plane flight to play
 import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
 import type { ConditionCode } from '../../api/types'       // clear, rain, snow, ...
@@ -11,7 +12,8 @@ import skyTexture from '../../assets/earth/night-sky.png'   // star field behind
 import AmbientCaption from './AmbientCaption'               // the calm text about a clicked place
 import PlaceCard from './PlaceCard'                         // the card with photo, description and text
 import { createGlobeWeatherEffects, type WeatherEffects } from './globeWeatherEffects' // clouds + weather particles
-import { createDayNight, type DayNight } from './globeDayNight' // NEW: the night shadow
+import { createDayNight, type DayNight } from './globeDayNight' // the night shadow
+import { createGlobeFlight, type GlobeFlight } from './globeFlight' // NEW: the plane and its route
 
 // ---------- world city data (built once, when the file loads) ----------
 
@@ -54,7 +56,7 @@ const mediumCities = worldCities.filter((c) => c.population >= 500_000)
 // Cities that get a DOT when zoomed in: 100,000+ people (far fewer than all 34,000, so it stays smooth).
 const denseCities = worldCities.filter((c) => c.population >= 100_000)
 
-// NEW: the world cities the auto-tour may visit (5 million+ people, so every stop is a well-known place).
+// The world cities the auto-tour may visit (5 million+ people, so every stop is a well-known place).
 const tourCities = worldCities.filter((c) => c.population >= 5_000_000)
 
 // Finds the city closest to a point. Uses ALL cities, so every town stays clickable.
@@ -97,7 +99,7 @@ const NEAR_ALTITUDE = 0.45
 // How long the ripple plays after a city is chosen (milliseconds), then it stops completely.
 const PULSE_MS = 2400
 
-// NEW: how long the tour stays at one place before gliding to the next (the caption lasts 12 s of it).
+// How long the tour stays at one place before gliding to the next (the caption lasts 12 s).
 const TOUR_MS = 12_000
 
 // What GlobeScreen hands to the globe.
@@ -110,10 +112,13 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
   const containerRef = useRef<HTMLDivElement>(null)         // the <div> that holds the 3D canvas
   const globeRef = useRef<GlobeInstance | null>(null)       // the globe object, shared between effects
   const effectsRef = useRef<WeatherEffects | null>(null)    // the clouds + weather particles
-  const dayNightRef = useRef<DayNight | null>(null)         // NEW: the night shadow
+  const dayNightRef = useRef<DayNight | null>(null)         // the night shadow
+  const flightRef = useRef<GlobeFlight | null>(null)       // NEW: the plane and its route
+  const mountedAtRef = useRef(Date.now())                   // NEW: when this screen opened
 
   const ambient = useAmbient((state) => state.on)           // true while ambient mode is open
-  const touring = useAmbient((state) => state.touring)      // NEW: true while the auto-tour runs
+  const touring = useAmbient((state) => state.touring)      // true while the auto-tour runs
+  const flightPending = useFlight((state) => state.pending) // NEW: true when a flight should be played
   const ambientRef = useRef(false)                          // the same value, readable inside the click handler
   const wasAmbientRef = useRef(false)                       // lets us fly back only when ambient mode CLOSES
   const placeRef = useRef<{ lat: number; lng: number } | null>(null) // the shown city, to fly back to
@@ -177,7 +182,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
       .onGlobeClick(({ lat, lng }) => {
         const city = nearestCity(lat, lng)   // the closest city to the click
         if (ambientRef.current) {            // in ambient mode we only show a calm caption
-          useAmbient.getState().setTouring(false) // NEW: a click of your own stops the tour
+          useAmbient.getState().setTouring(false) // a click of your own stops the tour
           setAmbientPick(city)               // remember the place for the caption and its label
           globeRef.current?.pointOfView({ lat: city.lat, lng: city.lng }, 1200) // glide there, keep the zoom
           setPulse({ lat: city.lat, lng: city.lng }) // one ripple
@@ -198,7 +203,8 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
 
     globeRef.current = globe            // remember it for the other effects
     effectsRef.current = createGlobeWeatherEffects(globe) // add the drifting clouds and the weather patch
-    dayNightRef.current = createDayNight(globe)           // NEW: add the night shadow (hidden until ambient mode)
+    dayNightRef.current = createDayNight(globe)           // add the night shadow (hidden until ambient mode)
+    flightRef.current = createGlobeFlight(globe)          // NEW: add the flight (nothing is drawn until a flight plays)
 
     const controls = globe.controls()   // mouse drag / zoom controls
     controls.autoRotate = true          // slow spin until a city is chosen
@@ -220,9 +226,11 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     return () => {
       controls.removeEventListener('change', onCameraChange)
       observer.disconnect()
+      flightRef.current?.dispose()      // NEW: remove the plane and its route
+      flightRef.current = null
       effectsRef.current?.dispose()     // remove the clouds and particles first
       effectsRef.current = null
-      dayNightRef.current?.dispose()    // NEW: remove the night shadow
+      dayNightRef.current?.dispose()    // remove the night shadow
       dayNightRef.current = null
       globe._destructor()
       container.innerHTML = ''
@@ -250,12 +258,12 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     effectsRef.current?.setEnabled(showEffects && !ambient)
   }, [showEffects, ambient])
 
-  // NEW: the night shadow is shown only in ambient mode.
+  // The night shadow is shown only in ambient mode.
   useEffect(() => {
     dayNightRef.current?.setEnabled(ambient)
   }, [ambient])
 
-  // NEW: the auto-tour. While it runs, the globe glides to a new place every TOUR_MS.
+  // The auto-tour. While it runs, the globe glides to a new place every TOUR_MS.
   useEffect(() => {
     if (!ambient || !touring) return undefined               // only while ambient mode is open and the tour is on
     let lastKey = ''                                         // the previous stop, so we never repeat it twice in a row
@@ -386,6 +394,27 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     globe.pointOfView({ lat: previewCity.lat, lng: previewCity.lon, altitude: 0.5 }, 1000)
     setPulse({ lat: previewCity.lat, lng: previewCity.lon })            // play the ripple once
   }, [previewCity])
+
+  // NEW: plays the plane flight when one is waiting. It comes after the fly-to effects, so its camera move wins.
+  useEffect(() => {
+    if (!flightPending) return undefined                                // no flight is waiting
+    // Right after the screen opens, wait for the fly-to above to finish; later replays can start at once.
+    const delay = Date.now() - mountedAtRef.current < 3000 ? 1400 : 150
+    const timer = setTimeout(() => {
+      const { from, to, markPlayed } = useFlight.getState()             // the flight to play
+      markPlayed()                                                      // it is being played now, so it never repeats by itself
+      const globe = globeRef.current
+      const flight = flightRef.current
+      if (!globe || !flight || !from || !to) return                     // the globe is not ready
+      globe.controls().autoRotate = false                               // no spinning during the flight
+      setPreviewCity(null)                                              // show the home city while flying
+      flight.play({ lat: from.lat, lng: from.lon }, { lat: to.lat, lng: to.lon }, () => {
+        // Landed: show the destination with the usual place card.
+        setPreviewCity({ name: to.name, country: to.country, lat: to.lat, lon: to.lon })
+      })
+    }, delay)
+    return () => clearTimeout(timer)                                    // cancel if the screen closes first
+  }, [flightPending, setPreviewCity])
 
   // EFFECT 6: draws the ripple while "pulse" is set, then switches it off after PULSE_MS so nothing keeps animating.
   useEffect(() => {

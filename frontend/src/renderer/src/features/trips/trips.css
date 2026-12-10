@@ -81,3 +81,16 @@
   border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; color: #fff; font: inherit; font-size: 13px;
 }
 .trip-globe:hover { background: rgba(255, 255, 255, 0.12); }
+/* The two globe buttons sit side by side. */
+.trip-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+/* Here vs there. */
+.vs { display: flex; flex-direction: column; gap: 6px; }
+.vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs-col {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 14px;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.vs-where { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.vs-temp { font-size: 22px; font-weight: 600; }
+.vs-time { font-size: 13px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.vs-line { font-size: 14px; }

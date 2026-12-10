@@ -1,5 +1,6 @@
 import type { WeatherResponse } from '../../api/types'   // contract types
-import { useAmbient } from '../../state/ambient'         // NEW: is ambient mode open?
+import { useAmbient } from '../../state/ambient'         // is ambient mode open?
+import { useFlight } from '../../state/flight'           // NEW: the last flight, for the replay button
 import { useSettings } from '../../state/settings'       // chosen units
 import { useWeatherUi } from '../../state/weatherUi'     // selected day
 import { getTheme } from '../../theme/conditionTheme'    // condition -> icon
@@ -22,7 +23,9 @@ interface GlobeScreenProps {
 function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   const { selectedDayIndex, selectDay } = useWeatherUi() // picked day
   const units = useSettings((state) => state.units)      // °C or °F
-  const ambient = useAmbient((state) => state.on)        // NEW: in ambient mode only the globe stays
+  const ambient = useAmbient((state) => state.on)        // in ambient mode only the globe stays
+  const flightTo = useFlight((state) => state.to)        // NEW: where the last flight went (null = none yet)
+  const replay = useFlight((state) => state.replay)      // NEW: plays it again
 
   const day = weather.daily[selectedDayIndex]            // picked day's data
   const isToday = selectedDayIndex === 0                 // today uses live data
@@ -88,6 +91,16 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
             <SearchBar />
           </div>
           <AntipodeButton />
+
+          {/* NEW: replays the last plane flight (below the antipode button) */}
+          {flightTo && (
+            <button
+              onClick={replay}
+              style={{ position: 'absolute', top: 124, left: '50%', transform: 'translateX(-50%)', zIndex: 15, pointerEvents: 'auto', padding: '8px 16px', borderRadius: 999, cursor: 'pointer', color: '#fff', background: 'rgba(10, 20, 40, 0.88)', border: '1px solid rgba(255, 255, 255, 0.25)' }}
+            >
+              ↻ Replay flight to {flightTo.name}
+            </button>
+          )}
 
           {/* top right: alerts */}
           <AlertsBell alerts={weather.alerts} />

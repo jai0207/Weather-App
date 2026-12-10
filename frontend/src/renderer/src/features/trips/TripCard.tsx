@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'                    // React hooks
 import { fetchWeather } from '../../api/weatherApi'            // our API client
 import type { WeatherResponse } from '../../api/types'         // contract type
-import { useLocations } from '../../state/locations'           // lets "Show on globe" pick the place
+import { useFlight } from '../../state/flight'                 // starts the plane flight
+import { useLocations } from '../../state/locations'           // saved cities (the flight starts at the active one)
 import { useSettings } from '../../state/settings'             // the chosen units
 import { useTrips, type Trip } from '../../state/trips'        // trips store
 import { useView } from '../../state/view'                     // switch screens
@@ -10,6 +11,7 @@ import { countryName } from '../../utils/country'              // "JP" -> "Japan
 import { forecastDaysFor, packList, statusText, todayString, tripStatus } from '../../utils/tripInfo' // trip maths
 import { convertTemp, tempSymbol } from '../../utils/units'    // unit conversion
 import { whole } from '../../utils/weatherView'               // rounds a number
+import HereVsThere from './HereVsThere'                        // NEW: compare home and destination
 
 // "2026-12-10" -> "Thu" (read in UTC so the day never shifts).
 function shortDay(date: string): string {
@@ -25,12 +27,21 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
   const units = useSettings((s) => s.units)                    // °C or °F
   const removeTrip = useTrips((s) => s.removeTrip)             // delete this trip
   const togglePacked = useTrips((s) => s.togglePacked)         // tick an item
+  const savedCities = useLocations((s) => s.savedCities)       // all saved cities
+  const activeCityId = useLocations((s) => s.activeCityId)     // which one is active
   const setPreviewCity = useLocations((s) => s.setPreviewCity) // choose the place
+  const startFlight = useFlight((s) => s.start)                // plays the flight on the globe
   const setView = useView((s) => s.setView)                    // switch screens
+
+  const home = savedCities.find((c) => c.id === activeCityId)  // where the plane takes off
 
   const status = tripStatus(trip.start, trip.end, todayString()) // countdown state
   // The backend forecasts 7 days, so we only ask when the trip is inside that window.
   const needsForecast = status.kind === 'active' || (status.kind === 'upcoming' && status.days <= 6)
+
+  // NEW: compare only when there is a home city, the trip is not over, and the two places differ.
+  const samePlace = home !== undefined && Math.abs(home.lat - trip.lat) < 0.05 && Math.abs(home.lon - trip.lon) < 0.05
+  const showComparison = home !== undefined && !samePlace && status.kind !== 'ended'
 
   const [weather, setWeather] = useState<WeatherResponse | null>(null) // the forecast, once it arrives
   const [failed, setFailed] = useState(false)                          // true when the request failed
@@ -105,6 +116,17 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
       )}
       {days.length > 0 && <p className="trip-note">Temperatures in °{tempSymbol(units)}</p>}
 
+      {/* NEW: here vs there, right now. */}
+      {showComparison && home && (
+        <>
+          <h3 className="trip-label">Here vs there</h3>
+          <HereVsThere
+            home={{ name: home.name, country: home.country, lat: home.lat, lon: home.lon }}
+            dest={{ name: trip.name, country: trip.country, lat: trip.lat, lon: trip.lon }}
+          />
+        </>
+      )}
+
       {/* The pack list with tick boxes. */}
       <h3 className="trip-label">Pack list</h3>
       <ul className="trip-pack">
@@ -123,16 +145,33 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
       </ul>
       {days.length === 0 && <p className="trip-note">A basic list. It grows once the forecast is available.</p>}
 
-      {/* Flies the globe to the destination. */}
-      <button
-        className="trip-globe"
-        onClick={() => {
-          setPreviewCity({ name: trip.name, country: trip.country, lat: trip.lat, lon: trip.lon })
-          setView('globe')
-        }}
-      >
-        🌍 Show on globe
-      </button>
+      {/* Two buttons: the flight (needs a home city) and the plain globe view. */}
+      <div className="trip-actions">
+        {home && (
+          <button
+            className="trip-globe"
+            onClick={() => {
+              // The plane takes off from the active city and lands at the destination.
+              startFlight(
+                { name: home.name, country: home.country, lat: home.lat, lon: home.lon },
+                { name: trip.name, country: trip.country, lat: trip.lat, lon: trip.lon }
+              )
+              setView('globe')                                  // open the globe, which plays the flight
+            }}
+          >
+            ✈ Show flight
+          </button>
+        )}
+        <button
+          className="trip-globe"
+          onClick={() => {
+            setPreviewCity({ name: trip.name, country: trip.country, lat: trip.lat, lon: trip.lon })
+            setView('globe')
+          }}
+        >
+          🌍 Show on globe
+        </button>
+      </div>
     </article>
   )
 }
