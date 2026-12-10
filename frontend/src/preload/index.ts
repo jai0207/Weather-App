@@ -19,11 +19,19 @@ const api = {
   showMainWindow: () => ipcRenderer.invoke('app:show-main'),                           // bring the full app forward
   updateFocus: (live: FocusLive) => ipcRenderer.send('focus:update', live),            // main window reports the timer
   getFocus: () => ipcRenderer.invoke('focus:get'),                                     // widget asks for the timer
+  sendFocusAction: (action: 'toggle' | 'reset') => ipcRenderer.send('focus:action', action), // widget controls focus
+  updateTrayWeather: (summary: string) => ipcRenderer.send('weather:summary', summary), // live temp for tray tooltip
   // The widget listens for timer changes; the returned function removes the listener.
   onFocus: (callback: (live: FocusLive) => void) => {
     const handler = (_event: unknown, live: FocusLive): void => callback(live)
     ipcRenderer.on('focus:live', handler)
     return () => ipcRenderer.removeListener('focus:live', handler)
+  },
+  // The main window listens for widget focus actions (toggle/reset).
+  onFocusAction: (callback: (action: 'toggle' | 'reset') => void) => {
+    const handler = (_event: unknown, action: 'toggle' | 'reset'): void => callback(action)
+    ipcRenderer.on('focus:action', handler)
+    return () => ipcRenderer.removeListener('focus:action', handler)
   }
 }
 

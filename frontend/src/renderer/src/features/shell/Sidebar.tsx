@@ -72,6 +72,19 @@ function Sidebar(): React.JSX.Element {
           </button>
         ))}
 
+        {/* Pop out the always-on-top mini desk widget (Electron only). */}
+        {typeof window.api?.openWidget === 'function' && (
+          <button
+            className="side-btn side-widget"
+            onClick={() => void window.api.openWidget()}
+            title="Mini widget (Alt+W)"
+            aria-label="Open mini widget"
+          >
+            <span className="side-icon">📌</span>
+            <span className="side-label">Widget</span>
+          </button>
+        )}
+
         {/* Tuck the whole sidebar away. */}
         <button
           className="side-btn side-hide"

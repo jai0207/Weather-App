@@ -7,7 +7,7 @@
   grid-template-columns: minmax(0, 1fr) 336px; /* left area flexible, right column 336px */
   grid-template-rows: minmax(0, 1fr) auto;   /* top row may shrink, bottom row is as tall as needed */
   gap: 24px 28px;                            /* balanced spacing between areas */
-  padding: 34px 36px 28px;
+  padding: 46px 36px 28px;                   /* top clearance for the seamless titlebar overlay */
 }
 
 /* Soft atmospheric highlight behind the hero so gradients feel dimensional rather than flat. */

@@ -41,9 +41,9 @@
   mix-blend-mode: overlay;
 }
 
-/* The picture credit, tucked into a quiet frosted micro-pill top right. */
+/* The picture credit, tucked into a quiet frosted micro-pill top right below the window controls. */
 .places-credit {
-  position: absolute; top: 18px; right: 22px; z-index: 2;
+  position: absolute; top: 46px; right: 24px; z-index: 2;
   padding: 4px 10px; border-radius: 999px;
   background: rgba(6, 12, 26, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.14);

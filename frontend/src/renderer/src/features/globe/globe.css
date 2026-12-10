@@ -19,11 +19,11 @@
 }
 
 /* TOP LEFT column: the current panel and the hourly list, stacked. */
-.col-left { position: absolute; left: 24px; top: 24px; display: flex; flex-direction: column; gap: 12px; }
+.col-left { position: absolute; left: 24px; top: 44px; display: flex; flex-direction: column; gap: 12px; }
 
 /* TOP CENTER: the search bar. Its width shrinks on narrow windows so it never touches the side panels. */
 .search-wrap {
-  position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 42px; left: 50%; transform: translateX(-50%);
   width: clamp(250px, 36vw, 430px); pointer-events: auto; z-index: 20;
 }
 
@@ -113,8 +113,8 @@
 .search-pop { font-size: 12px; opacity: 0.6; }
 .search-empty { padding: 12px 16px; font-size: 13px; opacity: 0.8; }
 
-/* ---------- alerts bell (top right) ---------- */
-.bell-wrap { position: absolute; top: 24px; right: 24px; pointer-events: auto; z-index: 20; }
+/* ---------- alerts bell (top right, clear of titlebar overlay) ---------- */
+.bell-wrap { position: absolute; top: 46px; right: 24px; pointer-events: auto; z-index: 20; }
 
 .bell-btn {
   position: relative; width: 44px; height: 44px; border-radius: 50%; font-size: 18px; cursor: pointer;

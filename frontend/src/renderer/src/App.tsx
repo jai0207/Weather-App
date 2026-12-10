@@ -3,10 +3,12 @@ import { fetchWeather } from './api/weatherApi'        // our API client
 import type { WeatherResponse } from './api/types'     // contract type
 import { useFreshness } from './state/freshness'       // remembers when the weather arrived
 import { useLocations, type PreviewCity } from './state/locations' // saved, active and preview city
+import { useFocus } from './state/focus'                 // focus timer store (for widget actions)
 import { useSettings } from './state/settings'         // is the buddy switched on?
 import { useWeatherUi } from './state/weatherUi'       // selected day
 import { useView } from './state/view'                 // which screen is showing
-import { nextHours } from './utils/weatherView'        // the coming hours
+import { convertTemp, tempSymbol } from './utils/units' // tray weather unit formatting
+import { nextHours, whole } from './utils/weatherView' // coming hours + rounded temp
 import Buddy from './features/buddy/Buddy'             // the weather buddy
 import Sidebar from './features/shell/Sidebar'         // the screen buttons
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
@@ -42,7 +44,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 // Floating loading / error message
 const chipStyle: React.CSSProperties = {
-  position: 'absolute', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
+  position: 'absolute', top: 44, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
   display: 'flex', alignItems: 'center', gap: 12,
   padding: '8px 16px', borderRadius: 999, fontSize: 14, color: '#fff',
   background: 'rgba(10, 20, 40, 0.9)', border: '1px solid rgba(255, 255, 255, 0.18)'
@@ -70,6 +72,7 @@ function App(): React.JSX.Element {
   const selectDay = useWeatherUi((state) => state.selectDay)           // reset the day
   const selectedDayIndex = useWeatherUi((state) => state.selectedDayIndex) // picked day
   const showBuddy = useSettings((state) => state.showBuddy)            // buddy on or off
+  const units = useSettings((state) => state.units)                    // °C or °F
   const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)     // record arrival time
   const view = useView((state) => state.view)                          // current screen
 
@@ -143,6 +146,37 @@ function App(): React.JSX.Element {
     }
   }, [activeCityId, savedCities, previewCity, selectDay, setUpdatedAt, attempt, refreshTick])
 
+  // Sync city/unit changes made from the floating Mini Widget (separate Electron window sharing localStorage).
+  useEffect(() => {
+    const onStorage = (e: StorageEvent): void => {
+      if (e.key === 'weatherwise-locations') void useLocations.persist.rehydrate()
+      if (e.key === 'weatherwise-settings') void useSettings.persist.rehydrate()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  // Listen for Play/Pause/Reset actions triggered from the floating Mini Widget.
+  useEffect(() => {
+    if (typeof window.api?.onFocusAction !== 'function') return undefined
+    return window.api.onFocusAction((action) => {
+      const f = useFocus.getState()
+      if (action === 'toggle') {
+        if (f.status === 'running') f.pause()
+        else f.start()
+      } else if (action === 'reset') {
+        f.reset()
+      }
+    })
+  }, [])
+
+  // Keep the system tray tooltip updated with the active city and current temperature.
+  useEffect(() => {
+    if (!weather || typeof window.api?.updateTrayWeather !== 'function') return
+    const temp = whole(convertTemp(weather.current.temperature, weather.units.temperature, units))
+    window.api.updateTrayWeather(`${weather.location.name} · ${temp}°${tempSymbol(units)} ${weather.current.headline}`)
+  }, [weather, units])
+
   const retry = (): void => setAttempt((n) => n + 1) // re-run the loader
 
   // First load: no weather yet
@@ -175,11 +209,12 @@ function App(): React.JSX.Element {
       <Sidebar />
 
       <main className="shell-main" style={{ position: 'relative' }}>
+        <div className="shell-drag" aria-hidden="true" />
         {view === 'dashboard' && <Dashboard weather={weather} />}
         {view === 'places' && <PlacesScreen weather={weather} />}
         {view === 'globe' && <GlobeScreen weather={weather} />}
         {view === 'trips' && <TripsScreen />}
-        {view === 'focus' && <FocusScreen />}
+        {view === 'focus' && <FocusScreen weather={weather} />}
         {view === 'settings' && <SettingsScreen />}
 
         {/* The buddy appears on every screen except Settings, Focus and Trips. "Best time" always means the coming hours. */}

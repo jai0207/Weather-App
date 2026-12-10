@@ -141,7 +141,7 @@ function SettingsScreen(): React.JSX.Element {
                 </button>
               </div>
               <p className="settings-note">
-                A small window that stays on top of other windows. Drag its top bar to move it. You can also open it from the tray icon.
+                A small window that stays on top of other windows. Press Alt+W anywhere to quick-peek or hide it, or drag its top bar to move it.
               </p>
             </section>
           </>

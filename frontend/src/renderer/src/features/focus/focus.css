@@ -1,22 +1,65 @@
-/* The whole screen: restful twilight indigo-plum gradient for calm deep focus. */
+/* The whole screen: restful twilight indigo-plum gradient for calm deep focus & desk standby. */
 .focus {
+  position: relative;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow-y: auto;
-  padding: 32px 24px;
+  padding: 46px 24px 28px;
   background:
-    radial-gradient(circle at 24% 20%, rgba(167, 139, 250, 0.2), transparent 48%),
-    radial-gradient(circle at 78% 80%, rgba(244, 114, 182, 0.12), transparent 50%),
+    radial-gradient(circle at 24% 20%, rgba(167, 139, 250, 0.22), transparent 48%),
+    radial-gradient(circle at 78% 80%, rgba(124, 196, 255, 0.14), transparent 50%),
     linear-gradient(155deg, #090b1c 0%, #161834 52%, #242147 100%);
   color: #f7f6ff;
+  --focus-ring-color: #a78bfa;
+  --focus-ring-glow: rgba(167, 139, 250, 0.55);
+}
+
+.focus.is-break {
+  --focus-ring-color: #5eead4;
+  --focus-ring-glow: rgba(94, 234, 212, 0.52);
+}
+
+.focus-stage {
+  position: relative;
+  z-index: 2;
+  width: 470px;
+  max-width: 94%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.focus-desk-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.focus-clock-wrap { display: flex; align-items: baseline; gap: 10px; }
+.focus-clock { font-size: 22px; font-weight: 300; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.focus-date { font-size: 12px; opacity: 0.65; letter-spacing: 0.03em; }
+
+.focus-weather-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(16, 18, 42, 0.72);
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  font-size: 12px;
+  color: rgba(247, 246, 255, 0.9);
 }
 
 .focus-card {
-  width: 440px;
-  max-width: 92%;
-  padding: 32px 28px;
+  width: 100%;
+  padding: 26px 26px 24px;
   border-radius: var(--radius-xl);
   background: linear-gradient(160deg, rgba(19, 18, 44, 0.9), rgba(10, 11, 28, 0.95));
   border: 1px solid rgba(196, 181, 253, 0.22);
@@ -24,32 +67,83 @@
   text-align: center;
 }
 
+/* Circular SVG progress ring framing the countdown. */
+.focus-ring-wrap {
+  position: relative;
+  width: 212px;
+  height: 212px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.focus-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.focus-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 7;
+}
+.focus-ring-fill {
+  fill: none;
+  stroke: var(--focus-ring-color);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear, stroke 0.35s ease;
+  filter: drop-shadow(0 0 8px var(--focus-ring-glow));
+}
+.focus-ring-wrap.running .focus-ring-fill {
+  filter: drop-shadow(0 0 14px var(--focus-ring-glow));
+}
+
+.focus-ring-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
 .focus-phase {
-  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.68;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.72;
 }
 .focus-time {
-  font-size: 86px; font-weight: 200; line-height: 1.05; letter-spacing: -0.04em;
-  margin: 8px 0 20px; font-variant-numeric: tabular-nums;
-  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.35);
+  font-size: 56px; font-weight: 200; line-height: 1.05; letter-spacing: -0.04em;
+  margin: 2px 0; font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.focus-status {
+  font-size: 11px;
+  opacity: 0.56;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .focus-label {
-  margin: 22px 0 10px; font-size: 11.5px; letter-spacing: 0.1em;
+  margin: 18px 0 9px; font-size: 11.5px; letter-spacing: 0.1em;
   text-transform: uppercase; opacity: 0.62; font-weight: 600;
 }
-.focus-note { margin: 12px 0 0; font-size: 12px; opacity: 0.6; }
+.focus-note { margin: 10px 0 0; font-size: 11.5px; opacity: 0.6; }
 
 .focus-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
 
 .focus-btn {
-  padding: 8px 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.05);
   color: #fff;
   cursor: pointer;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   text-transform: capitalize;
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
 }
@@ -62,10 +156,32 @@
 }
 .focus-btn.main {
   background: #fff; color: #0a1428; border-color: #fff;
-  font-weight: 600; min-width: 116px;
+  font-weight: 600; min-width: 112px; justify-content: center;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
 }
 .focus-btn.main:hover:not(:disabled) { background: #eef5ff; }
+
+/* Animated 3-bar equalizer shown on the playing ambient sound pill. */
+.focus-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.focus-eq i {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--focus-ring-color);
+  animation: eq-bounce 0.8s ease-in-out infinite;
+}
+.focus-eq i:nth-child(2) { animation-delay: 0.18s; }
+.focus-eq i:nth-child(3) { animation-delay: 0.36s; }
+@keyframes eq-bounce {
+  0%, 100% { height: 3px; opacity: 0.65; }
+  50% { height: 11px; opacity: 1; }
+}
 
 .focus-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: 0.85; }
 .focus-field input {
@@ -81,4 +197,32 @@
 .focus-field input:focus { border-color: #c4b5fd; outline: none; box-shadow: 0 0 0 3px rgba(196, 181, 253, 0.26); }
 .focus-field input:disabled { opacity: 0.5; }
 
-.focus-volume { width: 72%; margin-top: 8px; accent-color: #c4b5fd; cursor: pointer; }
+.focus-volume { width: 72%; margin-top: 6px; accent-color: #c4b5fd; cursor: pointer; }
+
+/* Next 3 hours weather strip beneath the card. */
+.focus-glance {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.focus-glance-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 18, 42, 0.72);
+  border: 1px solid rgba(196, 181, 253, 0.18);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.focus-glance-time { opacity: 0.68; }
+.focus-glance-temp { font-weight: 600; }
+.focus-glance-rain { font-size: 11.5px; color: #7cc4ff; opacity: 0.88; }
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-eq i { animation: none; height: 8px; }
+  .focus-ring-fill { transition: none; }
+}

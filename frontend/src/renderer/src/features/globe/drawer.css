@@ -16,7 +16,7 @@
 /* The drawer: slid out of view to the left by default. */
 .drawer {
   position: absolute; top: 0; bottom: 0; left: 0; width: 310px; z-index: 40;
-  display: flex; flex-direction: column; gap: 12px; padding: 20px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px; padding: 40px 20px 20px; overflow-y: auto;
   background: linear-gradient(180deg, rgba(11, 20, 40, 0.97), rgba(7, 13, 27, 0.98));
   border-right: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 16px 0 42px rgba(2, 6, 18, 0.55);

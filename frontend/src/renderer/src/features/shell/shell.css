@@ -9,6 +9,7 @@
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 8px 0 32px rgba(0, 0, 0, 0.35);
   z-index: 50;                                          /* stays above the screens */
+  -webkit-app-region: drag;                             /* empty sidebar background drags the frameless window */
   transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease;
 }
 
@@ -27,6 +28,7 @@
 /* One round-cornered button. */
 .side-btn {
   position: relative;
+  -webkit-app-region: no-drag;
   box-sizing: border-box; height: 44px; min-width: 44px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; gap: 12px;
   border: 1px solid transparent; border-radius: var(--radius-md); background: transparent;
@@ -66,8 +68,13 @@
 .side-toggle { font-size: 18px; opacity: 0.55; margin-bottom: 4px; }
 .sidebar--open .side-toggle { align-self: flex-end; justify-content: center; padding: 0; width: 42px; }
 
-/* The "Hide" button sits at the bottom. */
+/* The "Widget" quick-launch button sits near the bottom above Hide. */
+.side-widget { margin-top: auto; opacity: 0.72; }
+.side-widget:hover { color: var(--accent-sky); }
+
+/* The "Hide" button sits at the very bottom (pushes down if no Widget button). */
 .side-hide { margin-top: auto; opacity: 0.55; }
+.side-widget + .side-hide { margin-top: 0; }
 
 /* The small tab on the left edge while the sidebar is hidden (middle of the window, clear of the panels). */
 .side-reveal {
@@ -83,6 +90,17 @@
 
 /* The area for the current screen. "relative" lets the loading chips sit on top of it. */
 .shell-main { position: relative; flex: 1; min-width: 0; }
+
+/* Seamless top drag strip across every screen, stopping left of the Windows min/max/close overlay. */
+.shell-drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 140px;
+  height: 34px;
+  z-index: 45;
+  -webkit-app-region: drag;
+}
 
 /* The small "Updated 3 min ago" text under the summary. */
 .updated-label {

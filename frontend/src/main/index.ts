@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen } from 'electron' // Electron parts we use
+import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, globalShortcut } from 'electron' // Electron parts we use
 import { join } from 'path'                                  // builds file paths
 import { readFileSync, writeFileSync } from 'fs'             // saves our small settings file
 import { electronApp, optimizer, is } from '@electron-toolkit/utils' // template helpers
@@ -19,8 +19,8 @@ interface FocusLive {
   remainingMs: number                                        // time left (idle or paused)
 }
 
-const WIDGET_W = 280                                         // mini widget width in pixels
-const WIDGET_H = 150                                         // mini widget height in pixels
+const WIDGET_W = 312                                         // mini widget width in pixels
+const WIDGET_H = 196                                         // mini widget height in pixels
 
 let settings: SavedSettings = { closeToTray: true, noticeShown: false, widgetPos: null } // used until the file is read
 let mainWindow: BrowserWindow | null = null                  // the one app window
@@ -29,6 +29,7 @@ let tray: Tray | null = null                                 // the icon near th
 let quitting = false                                         // true once the app is really closing
 let startHidden = process.argv.includes('--hidden')          // Windows startup launches us with this flag
 let focusLive: FocusLive = { phase: 'work', status: 'idle', endAt: null, remainingMs: 0 } // last focus state we heard
+let weatherSummary = ''                                      // active city + temp shown in the tray tooltip
 let tooltipTimer: ReturnType<typeof setInterval> | null = null // refreshes the tooltip while the timer runs
 
 const settingsPath = (): string => join(app.getPath('userData'), 'app-settings.json') // where we save
@@ -80,18 +81,23 @@ function formatMs(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-// Sets the tray tooltip from the focus state, and runs a once-a-second refresh only while it counts down.
+// Sets the tray tooltip from the focus state and active weather, refreshing once a second while counting down.
 function updateTooltip(): void {
   const f = focusLive
   const name = f.phase === 'work' ? 'Focus' : 'Break'       // which part we are in
+  const wx = weatherSummary ? ` · ${weatherSummary}` : ''
   if (f.status === 'running' && f.endAt !== null) {
-    tray?.setToolTip(`WeatherWise - ${name} ${formatMs(f.endAt - Date.now())}`) // live countdown
-    if (tooltipTimer === null) tooltipTimer = setInterval(updateTooltip, 1000)   // keep it fresh
+    tray?.setToolTip(`WeatherWise · ${name} ${formatMs(f.endAt - Date.now())}${wx}`) // live countdown
+    if (tooltipTimer === null) tooltipTimer = setInterval(updateTooltip, 1000)       // keep it fresh
     return
   }
   if (tooltipTimer !== null) clearInterval(tooltipTimer)    // not running: stop refreshing
   tooltipTimer = null
-  tray?.setToolTip(f.status === 'paused' ? `WeatherWise - ${name} ${formatMs(f.remainingMs)} (paused)` : 'WeatherWise')
+  if (f.status === 'paused') {
+    tray?.setToolTip(`WeatherWise · ${name} ${formatMs(f.remainingMs)} (paused)${wx}`)
+  } else {
+    tray?.setToolTip(weatherSummary ? `WeatherWise · ${weatherSummary}` : 'WeatherWise')
+  }
 }
 
 // Brings the window back from the tray or from behind other windows.
@@ -145,7 +151,8 @@ function openWidget(): void {
     alwaysOnTop: true,                                       // stays above other windows
     skipTaskbar: true,                                       // no extra taskbar button
     show: false,                                             // show only when drawn, so there is no white flash
-    backgroundColor: '#0a1428',                              // same dark blue as the widget page
+    backgroundColor: '#070f22',                              // same deep navy as the widget page
+    roundedCorners: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),       // same preload as the main window
       sandbox: false
@@ -174,6 +181,20 @@ function openWidget(): void {
   }
 }
 
+// Toggles the always-on-top mini widget cleanly (for the Alt+W quick-peek hotkey and tray menu).
+function toggleQuickPeek(): void {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    if (widgetWindow.isVisible()) {
+      widgetWindow.hide()
+    } else {
+      widgetWindow.show()
+      widgetWindow.focus()
+    }
+    return
+  }
+  openWidget()
+}
+
 // Creates the tray icon with its small menu.
 function createTray(): void {
   const image = nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }) // tray icons are tiny
@@ -181,17 +202,17 @@ function createTray(): void {
   updateTooltip()                                            // text shown on hover (also shows the timer)
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Show WeatherWise', click: showWindow },      // open the window
-      { label: 'Mini widget', click: openWidget },           // open the small always-on-top window
+      { label: 'Show WeatherWise', click: showWindow },               // open the window
+      { label: 'Quick Peek Widget (Alt+W)', click: toggleQuickPeek }, // toggle the always-on-top window
       { type: 'separator' },
-      { label: 'Quit', click: () => app.quit() }             // really close the app
+      { label: 'Quit', click: () => app.quit() }                      // really close the app
     ])
   )
   tray.on('click', showWindow)                               // a single click also opens it
 }
 
 function createWindow(): void {
-  // Create the browser window.
+  // Create the browser window with seamless edge-to-edge title bar overlay.
   mainWindow = new BrowserWindow({
     width: 1200,      // comfortable default width
     height: 800,      // tall enough for the cards, curve and weekday row
@@ -199,6 +220,11 @@ function createWindow(): void {
     minHeight: 650,   // same, for height
     show: false,
     autoHideMenuBar: true,
+    backgroundColor: '#070d1c',
+    titleBarStyle: 'hidden',
+    ...(process.platform !== 'darwin'
+      ? { titleBarOverlay: { color: '#00000000', symbolColor: '#f7faff', height: 36 } }
+      : {}),
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -314,6 +340,24 @@ if (!app.requestSingleInstanceLock()) {
     // The widget asks for the current focus state when it opens.
     ipcMain.handle('focus:get', () => focusLive)
 
+    // The widget sends play/pause/reset commands back to the main window's focus store.
+    ipcMain.on('focus:action', (_event, action: unknown) => {
+      if (action !== 'toggle' && action !== 'reset') return
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('focus:action', action)
+    })
+
+    // The main window keeps the tray tooltip updated with active city + temperature.
+    ipcMain.on('weather:summary', (_event, value: unknown) => {
+      weatherSummary = typeof value === 'string' ? value.slice(0, 120) : ''
+      updateTooltip()
+    })
+
+    try {
+      globalShortcut.register('Alt+W', toggleQuickPeek)
+    } catch (error) {
+      console.warn('Could not register Alt+W quick-peek shortcut', error)
+    }
+
     createTray()
     createWindow()
 
@@ -326,6 +370,7 @@ if (!app.requestSingleInstanceLock()) {
   // Quit from the tray or by closing with the tray option off: let every window really close.
   app.on('before-quit', () => {
     quitting = true
+    globalShortcut.unregisterAll()
     if (tooltipTimer !== null) clearInterval(tooltipTimer)   // stop the tooltip refresh
     tray?.destroy()                                          // remove the icon so no ghost stays near the clock
   })

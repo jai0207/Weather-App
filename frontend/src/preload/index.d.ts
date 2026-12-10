@@ -25,9 +25,12 @@ declare global {
       openWidget: () => Promise<void>      // open the mini widget
       closeWidget: () => Promise<void>     // close the mini widget
       showMainWindow: () => Promise<void>  // bring the full app forward
-      updateFocus: (live: FocusLive) => void                        // report the timer to the main process
-      getFocus: () => Promise<FocusLive>                            // read the current timer
-      onFocus: (callback: (live: FocusLive) => void) => () => void  // listen for changes; returns "stop listening"
+      updateFocus: (live: FocusLive) => void                                    // report the timer to the main process
+      getFocus: () => Promise<FocusLive>                                        // read the current timer
+      sendFocusAction: (action: 'toggle' | 'reset') => void                     // widget sends play/pause/reset
+      updateTrayWeather: (summary: string) => void                              // update tray hover tooltip
+      onFocus: (callback: (live: FocusLive) => void) => () => void              // listen for changes; returns "stop listening"
+      onFocusAction: (callback: (action: 'toggle' | 'reset') => void) => () => void // main listens for widget timer clicks
     }
   }
 }
