@@ -8,6 +8,7 @@ import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils
 import CityList from '../cities/CityList'                // the saved-city cards
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
 import UpdatedLabel from '../shell/UpdatedLabel'         // "Updated 3 min ago"
+import SunMoonCard from './SunMoonCard'                  // NEW: sunrise, sunset and moon phase
 import TemperatureCurve from './TemperatureCurve'        // the curve component
 import './dashboard.css'                                 // the styles for this screen
 
@@ -59,7 +60,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
         )}
       </section>
 
-      {/* RIGHT: the main card with the city, temperature and details, then the saved-city cards. */}
+      {/* RIGHT: the main card with the city, temperature and details, then sun and moon, then the saved-city cards. */}
       <div className="side">
         <aside className="main-card glass">
           <div className="card-location">📍 {placeLabel(weather.location)}</div>
@@ -76,6 +77,14 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
           {/* Alert chip: only appears when the data contains at least one alert. */}
           {weather.alerts.length > 0 && <div className="card-alert">⚠️ {weather.alerts[0].headline}</div>}
         </aside>
+
+        {/* NEW: follows the selected day, in the city's time zone. */}
+        <SunMoonCard
+          date={day.date}
+          lat={weather.location.lat}
+          lon={weather.location.lon}
+          timezone={weather.location.timezone}
+        />
 
         <CityList />
       </div>

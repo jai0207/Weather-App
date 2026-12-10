@@ -1,0 +1,83 @@
+/* The whole screen: dark gradient, scrolls when there are many trips. */
+.trips {
+  height: 100%; overflow-y: auto; padding: 40px 24px;
+  display: flex; justify-content: center; align-items: flex-start;
+  background: linear-gradient(160deg, #0b1633, #1d3b63);
+  color: #fff;
+}
+.trips-inner { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 18px; }
+.trips-title { font-size: 28px; font-weight: 500; }
+
+/* The new-trip form. */
+.trips-form {
+  display: flex; flex-direction: column; gap: 12px; padding: 18px;
+  background: rgba(10, 20, 40, 0.82); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 20px;
+}
+.trips-search { position: relative; }
+.trips-input {
+  width: 100%; padding: 11px 14px; border-radius: 12px; outline: none; font: inherit; font-size: 14px; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2);
+  color-scheme: dark;                                  /* dark calendar popup */
+}
+.trips-input:focus { border-color: rgba(255, 255, 255, 0.6); }
+
+/* The search results under the box. */
+.trips-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: rgba(10, 20, 40, 0.98); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px;
+}
+.trips-result {
+  padding: 8px 12px; text-align: left; border: none; border-radius: 10px; background: transparent;
+  color: #fff; font: inherit; font-size: 14px; cursor: pointer;
+}
+.trips-result:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* Dates and the Add button in one row. */
+.trips-dates { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.trips-field { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: 0.9; }
+.trips-add {
+  padding: 11px 24px; border-radius: 999px; border: none; cursor: pointer;
+  background: #fff; color: #0a1428; font-weight: 600; font-size: 14px;
+}
+.trips-error { font-size: 13px; color: #ff9a9a; }
+.trips-empty { font-size: 14px; opacity: 0.7; padding: 12px 4px; }
+
+/* One trip. */
+.trip-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 20px;
+  background: rgba(10, 20, 40, 0.82); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 20px;
+}
+.trip-card.ended { opacity: 0.55; }                    /* finished trips look dimmer */
+.trip-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.trip-name { font-size: 22px; font-weight: 600; }
+.trip-dates { font-size: 13px; opacity: 0.7; margin-top: 2px; }
+.trip-head-right { display: flex; align-items: center; gap: 10px; }
+.trip-badge { padding: 5px 14px; border-radius: 999px; font-size: 13px; background: rgba(127, 227, 255, 0.18); color: #7fe3ff; white-space: nowrap; }
+.trip-x { width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 16px; cursor: pointer; }
+.trip-x:hover { background: rgba(229, 72, 77, 0.9); }
+
+.trip-label { margin-top: 6px; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; }
+.trip-note { font-size: 12px; opacity: 0.6; }
+
+/* The forecast tiles. */
+.trip-days { display: flex; flex-wrap: wrap; gap: 8px; }
+.trip-day {
+  min-width: 84px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.trip-day-name { font-size: 12px; opacity: 0.75; }
+.trip-day-icon { font-size: 20px; }
+.trip-day-temp { font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+/* The pack list. */
+.trip-pack { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 16px; }
+.trip-item { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.trip-item input { accent-color: #7fe3ff; width: 16px; height: 16px; }
+
+/* The globe button. */
+.trip-globe {
+  align-self: flex-start; margin-top: 6px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; color: #fff; font: inherit; font-size: 13px;
+}
+.trip-globe:hover { background: rgba(255, 255, 255, 0.12); }
