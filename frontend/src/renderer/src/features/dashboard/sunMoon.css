@@ -1,14 +1,23 @@
 /* The card in the right column. It must not shrink when the column is short. */
-.sun-card { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.sun-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 9px; flex-shrink: 0; }
 
 /* The small heading. */
-.sun-title { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+.sun-title {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; opacity: 0.68;
+}
 
 /* One line: the name on the left, the value on the right. */
-.sun-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.sun-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  font-size: 13.5px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sun-title + .sun-row { border-top: none; padding-top: 0; }
 
 /* Digits keep the same width, so the column lines up. */
-.sun-row span:last-child { font-variant-numeric: tabular-nums; opacity: 0.9; white-space: nowrap; }
+.sun-row span:last-child { font-variant-numeric: tabular-nums; font-weight: 500; opacity: 0.94; white-space: nowrap; }
 
 /* The polar message. */
-.sun-note { font-size: 13px; opacity: 0.85; }
+.sun-note { font-size: 13px; opacity: 0.85; line-height: 1.45; }

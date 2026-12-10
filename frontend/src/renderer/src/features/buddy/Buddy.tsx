@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'      // React hooks
 import { useSettings } from '../../state/settings'       // buddy settings
 import { useView } from '../../state/view'               // current screen
+import Buddy3D from './Buddy3D'                          // 3D GLB character viewer (SVG fallback)
 import { bestTimeLine, buddyLine, type Code, type Hour } from './buddyRules' // what to say
 import './buddy.css'                                     // looks and animations
 
@@ -35,10 +36,14 @@ function Buddy({ code, isDay, hours }: BuddyProps): React.JSX.Element {
   const spot = spots[view]                               // position on this screen
   const astronaut = view === 'globe'                     // space suit
   const traveller = view === 'places'                    // travel outfit
+  const variant = astronaut ? 'astronaut' : traveller ? 'traveller' : 'default'
 
   useEffect(() => {
-    setShowBest(false)                                   // new weather resets the tip
-    setOpen(true)                                        // and opens the bubble
+    const rafId = requestAnimationFrame(() => {
+      setShowBest(false)                                 // new weather resets the tip
+      setOpen(true)                                      // and opens the bubble
+    })
+    return () => cancelAnimationFrame(rafId)
   }, [weatherLine])
 
   useEffect(() => {
@@ -102,11 +107,59 @@ function Buddy({ code, isDay, hours }: BuddyProps): React.JSX.Element {
 
   // A dragged position replaces the CSS default
   const style: React.CSSProperties | undefined = spot && {
-    left: `calc((100% - 96px) * ${spot.x})`,
-    top: `calc((100% - 96px) * ${spot.y})`,
+    left: `calc((100% - 124px) * ${spot.x})`,
+    top: `calc((100% - 124px) * ${spot.y})`,
     right: 'auto',
     bottom: 'auto'
   }
+
+  const svgFallback = (
+    <span key={hop} className={hop ? 'buddy-hop' : ''}>
+      <svg className={`buddy-body ${code}`} viewBox="0 0 100 100" width="96" height="96" overflow="visible">
+        {/* backpacks */}
+        {traveller && <rect x="68" y="46" width="26" height="38" rx="9" fill="#a0673c" />}
+        {astronaut && <rect x="8" y="48" width="84" height="34" rx="10" fill="#9aa5b8" />}
+        {/* body and visor */}
+        <ellipse cx="50" cy="62" rx="34" ry="30" fill={astronaut ? '#eef2f7' : '#9fe3ff'} />
+        {astronaut && <ellipse cx="50" cy="63" rx="28" ry="20" fill="#9fe3ff" />}
+        {/* eyes */}
+        {sunny ? (
+          <path d="M28 52h19v9q-9 7-19 0zM53 52h19v9q-10 7-19 0zM46 54h8v3h-8z" fill="#14213d" />
+        ) : (
+          <g className="buddy-eyes" fill="#14213d">
+            <ellipse cx="39" cy="57" rx="5" ry={sleepy ? 2 : 6} />
+            <ellipse cx="61" cy="57" rx="5" ry={sleepy ? 2 : 6} />
+          </g>
+        )}
+        {/* cheeks */}
+        <circle cx="29" cy="68" r="4" fill="#ff9eb5" />
+        <circle cx="71" cy="68" r="4" fill="#ff9eb5" />
+        {/* mouth */}
+        {code === 'thunderstorm' ? (
+          <circle cx="50" cy="72" r="5" fill="#14213d" />
+        ) : (
+          <path d="M43 70q7 8 14 0" fill="none" stroke="#14213d" strokeWidth="3" strokeLinecap="round" />
+        )}
+        {/* helmet */}
+        {astronaut && (
+          <g stroke="#fff" strokeWidth="3">
+            <circle cx="50" cy="60" r="40" fill="rgba(180,220,255,0.15)" />
+            <path d="M50 20V6" />
+            <circle cx="50" cy="5" r="4" fill="#ff6b6b" />
+          </g>
+        )}
+        {/* hat and strap */}
+        {traveller && code !== 'rain' && <path d="M18 40h64v6H18zM31 42q0-24 19-24t19 24z" fill="#d9a441" />}
+        {traveller && <path d="M72 46Q84 66 70 82" fill="none" stroke="#a0673c" strokeWidth="5" />}
+        {/* umbrella */}
+        {code === 'rain' && !astronaut && (
+          <path d="M14 32Q50-10 86 32ZM50 32v10" fill="#ff6b6b" stroke="#ff6b6b" strokeWidth="3" />
+        )}
+        {/* scarf */}
+        {code === 'snow' && !astronaut && <path d="M22 77q28 14 56 0v8q-28 14-56 0zM64 84h9v14h-9z" fill="#ff6b6b" />}
+      </svg>
+    </span>
+  )
 
   return (
     <button
@@ -119,51 +172,7 @@ function Buddy({ code, isDay, hours }: BuddyProps): React.JSX.Element {
       aria-label={`Weather buddy: ${line}`}
     >
       {open && <span className="buddy-bubble">{line}</span>}
-      <span key={hop} className={hop ? 'buddy-hop' : ''}>
-        <svg className={`buddy-body ${code}`} viewBox="0 0 100 100" width="96" height="96" overflow="visible">
-          {/* backpacks */}
-          {traveller && <rect x="68" y="46" width="26" height="38" rx="9" fill="#a0673c" />}
-          {astronaut && <rect x="8" y="48" width="84" height="34" rx="10" fill="#9aa5b8" />}
-          {/* body and visor */}
-          <ellipse cx="50" cy="62" rx="34" ry="30" fill={astronaut ? '#eef2f7' : '#9fe3ff'} />
-          {astronaut && <ellipse cx="50" cy="63" rx="28" ry="20" fill="#9fe3ff" />}
-          {/* eyes */}
-          {sunny ? (
-            <path d="M28 52h19v9q-9 7-19 0zM53 52h19v9q-10 7-19 0zM46 54h8v3h-8z" fill="#14213d" />
-          ) : (
-            <g className="buddy-eyes" fill="#14213d">
-              <ellipse cx="39" cy="57" rx="5" ry={sleepy ? 2 : 6} />
-              <ellipse cx="61" cy="57" rx="5" ry={sleepy ? 2 : 6} />
-            </g>
-          )}
-          {/* cheeks */}
-          <circle cx="29" cy="68" r="4" fill="#ff9eb5" />
-          <circle cx="71" cy="68" r="4" fill="#ff9eb5" />
-          {/* mouth */}
-          {code === 'thunderstorm' ? (
-            <circle cx="50" cy="72" r="5" fill="#14213d" />
-          ) : (
-            <path d="M43 70q7 8 14 0" fill="none" stroke="#14213d" strokeWidth="3" strokeLinecap="round" />
-          )}
-          {/* helmet */}
-          {astronaut && (
-            <g stroke="#fff" strokeWidth="3">
-              <circle cx="50" cy="60" r="40" fill="rgba(180,220,255,0.15)" />
-              <path d="M50 20V6" />
-              <circle cx="50" cy="5" r="4" fill="#ff6b6b" />
-            </g>
-          )}
-          {/* hat and strap */}
-          {traveller && code !== 'rain' && <path d="M18 40h64v6H18zM31 42q0-24 19-24t19 24z" fill="#d9a441" />}
-          {traveller && <path d="M72 46Q84 66 70 82" fill="none" stroke="#a0673c" strokeWidth="5" />}
-          {/* umbrella */}
-          {code === 'rain' && !astronaut && (
-            <path d="M14 32Q50-10 86 32ZM50 32v10" fill="#ff6b6b" stroke="#ff6b6b" strokeWidth="3" />
-          )}
-          {/* scarf */}
-          {code === 'snow' && !astronaut && <path d="M22 77q28 14 56 0v8q-28 14-56 0zM64 84h9v14h-9z" fill="#ff6b6b" />}
-        </svg>
-      </span>
+      <Buddy3D variant={variant} code={code} hop={hop} fallback={svgFallback} />
     </button>
   )
 }

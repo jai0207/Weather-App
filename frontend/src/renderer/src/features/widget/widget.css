@@ -1,38 +1,44 @@
 /* The widget window is small, so the page must never scroll or add margins. */
 html, body, #root {
-  height: 100%;                    /* fill the whole window */
-  margin: 0;                       /* no outer gap */
-  overflow: hidden;                /* never show scrollbars */
-  background: #0a1428;             /* same dark blue as the window */
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #070f22;
 }
 
 .widget {
-  height: 100%;                    /* fill the window */
-  display: flex;                   /* bar on top, body below */
+  height: 100%;
+  display: flex;
   flex-direction: column;
-  color: #fff;                     /* white text */
-  font-family: system-ui, sans-serif;
-  background: linear-gradient(160deg, #12264a, #0a1428); /* soft dark gradient */
-  border: 1px solid rgba(255, 255, 255, 0.12);           /* thin edge so it stands out on dark desktops */
+  color: #f7faff;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(124, 196, 255, 0.16), transparent 55%),
+    linear-gradient(155deg, #102348 0%, #091328 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   box-sizing: border-box;
 }
 
 /* The drag bar: dragging here moves the window. */
 .widget-bar {
-  height: 24px;
-  flex: none;                      /* never shrinks */
+  height: 26px;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 6px 0 10px;
-  -webkit-app-region: drag;        /* this is what makes the bar draggable */
-  user-select: none;               /* text cannot be selected */
+  padding: 0 6px 0 12px;
+  -webkit-app-region: drag;
+  user-select: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .widget-title {
-  font-size: 11px;
-  opacity: 0.55;
-  letter-spacing: 0.06em;
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.6;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -47,17 +53,18 @@ html, body, #root {
   font-size: 12px;
   padding: 2px 6px;
   border-radius: 6px;
+  transition: opacity 0.15s ease, background 0.15s ease;
 }
 .widget-close:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 /* The clickable body: icon and temperature on one row, then city, headline and the timer. */
 .widget-body {
   flex: 1;
   display: grid;
-  grid-template-columns: auto 1fr;           /* icon | temperature */
+  grid-template-columns: auto 1fr;
   grid-template-areas:
     'icon temp'
     'city city'
@@ -66,38 +73,39 @@ html, body, #root {
   align-content: center;
   align-items: center;
   column-gap: 12px;
-  padding: 0 16px 8px;
+  padding: 2px 16px 10px;
   border: none;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  -webkit-app-region: no-drag;               /* clicks must work here */
+  -webkit-app-region: no-drag;
+  transition: background 0.15s ease;
 }
 .widget-body:hover {
-  background: rgba(255, 255, 255, 0.05);     /* tiny hint that it is clickable */
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .widget-icon { grid-area: icon; font-size: 38px; line-height: 1; }
-.widget-temp { grid-area: temp; font-size: 40px; font-weight: 600; line-height: 1; }
+.widget-temp { grid-area: temp; font-size: 40px; font-weight: 300; line-height: 1; letter-spacing: -0.03em; }
 .widget-city { grid-area: city; margin-top: 6px; font-size: 15px; font-weight: 600; }
 .widget-headline {
   grid-area: head;
   font-size: 12px;
-  opacity: 0.7;
-  white-space: nowrap;                       /* keep it on one line */
+  opacity: 0.76;
+  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;                   /* long text ends with ... */
+  text-overflow: ellipsis;
 }
 
 /* The focus countdown line: only exists while a session runs or is paused. */
 .widget-focus {
   grid-area: focus;
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: 12px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;        /* digits keep the same width, so the text does not jiggle */
-  color: #7fe3ff;                            /* light blue, same as the globe's preview label */
+  font-variant-numeric: tabular-nums;
+  color: #8fd4ff;
 }
 
 /* Loading, error and "no city" messages. */
@@ -114,7 +122,7 @@ html, body, #root {
 
 .widget-retry {
   -webkit-app-region: no-drag;
-  padding: 4px 12px;
+  padding: 5px 14px;
   border: none;
   border-radius: 999px;
   background: #fff;

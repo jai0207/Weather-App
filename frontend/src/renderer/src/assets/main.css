@@ -1,8 +1,54 @@
+/* Shared design tokens for frosted surfaces, dark panels, borders, and elevation. */
+:root {
+  --font-sans: 'Segoe UI Variable Display', 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.07));
+  --glass-bg-soft: rgba(255, 255, 255, 0.11);
+  --glass-border: rgba(255, 255, 255, 0.24);
+  --glass-border-strong: rgba(255, 255, 255, 0.45);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+
+  --dark-panel-bg: linear-gradient(160deg, rgba(13, 23, 44, 0.9), rgba(7, 14, 28, 0.94));
+  --dark-panel-border: rgba(255, 255, 255, 0.16);
+  --dark-panel-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+  --accent-sky: #7cc4ff;
+  --accent-focus: rgba(124, 196, 255, 0.32);
+
+  --shadow-card: 0 14px 36px rgba(4, 10, 24, 0.28);
+  --shadow-elevated: 0 22px 54px rgba(2, 6, 18, 0.55);
+  --shadow-soft: 0 8px 20px rgba(4, 10, 24, 0.2);
+
+  --radius-xl: 22px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+}
+
 /* Remove default spacing and make sizing predictable everywhere. */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 /* Make the page and our root container fill the whole window. */
 html, body, #root { height: 100%; }
 
-/* A clean modern font and white text, since our backgrounds are dark and colorful. */
-body { font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
+/* Crisp desktop typography with aligned tabular numerals for temperatures and stats. */
+body {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: #f7faff;
+  background: #070d1c;
+  overflow: hidden;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent-sky);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbars for drawers, bells, and side lists. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.32); }

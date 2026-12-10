@@ -24,10 +24,16 @@ function CityCard({ city, data, loading, isActive, canRemove, onSelect, onRemove
 
   return (
     <div className="city-wrap">
-      {/* The whole card is one button. Its background is the weather gradient. */}
+      {/* The whole card is one button. A crisp dark scrim keeps vibrant weather gradients readable. */}
       <button
         className={`city-card${isActive ? ' active' : ''}${data ? '' : ' empty'}`}
-        style={theme ? { backgroundImage: theme.background } : undefined}
+        style={
+          theme
+            ? {
+                backgroundImage: `linear-gradient(105deg, rgba(6, 12, 26, 0.62) 0%, rgba(6, 12, 26, 0.34) 100%), ${theme.background}`
+              }
+            : undefined
+        }
         onClick={onSelect}
       >
         <div className="city-info">

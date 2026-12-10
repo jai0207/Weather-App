@@ -2,17 +2,20 @@
 .places {
   position: relative; height: 100%; overflow: hidden; color: #fff;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 28px;
-  padding: 40px 48px;
+  padding: 42px 52px 36px;
   isolation: isolate;                          /* keeps the blend effect of the big name inside this screen */
 }
 
-/* The photo fills the whole screen behind everything and fades in when it has loaded. */
+/* The photo fills the whole screen behind everything and settles softly once loaded. */
 .places-photo {
   position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%;
-  object-fit: cover;                           /* fill the screen without stretching the picture */
-  opacity: 0; transition: opacity 0.9s ease; pointer-events: none;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.9s ease, transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
-.places-photo.visible { opacity: 1; }
+.places-photo.visible { opacity: 1; transform: scale(1); }
 
 /* The weather glow sits above the photo; the content above it is lifted by z-index. */
 .places .weather-tint {
@@ -20,67 +23,95 @@
   transition: box-shadow 0.8s ease, background-color 0.8s ease;
 }
 
-/* A dark gradient that rises from the bottom edge, so the text always has contrast. */
+/* A rich cinematic gradient scrim so small text stays crisp over any photo. */
 .places-shade {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 40%, rgba(0, 0, 0, 0.12) 100%);
+  background:
+    radial-gradient(circle at 20% 80%, rgba(4, 10, 24, 0.55), transparent 55%),
+    linear-gradient(to top, rgba(4, 10, 22, 0.86) 0%, rgba(4, 10, 22, 0.42) 44%, rgba(4, 10, 22, 0.14) 100%);
 }
 
 /* The huge faded name. The font size is set from the code, so long names still fit. */
 .places-bigname {
-  position: absolute; left: 0; right: 0; top: 14%; z-index: 1; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: 13%; z-index: 1; pointer-events: none;
   text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden;
-  font-weight: 600; letter-spacing: 0.08em; line-height: 1;
-  color: rgba(255, 255, 255, 0.55);            /* the letters brighten the photo behind them, like frosted glass */
+  font-weight: 700; letter-spacing: 0.1em; line-height: 1;
+  color: rgba(255, 255, 255, 0.56);
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
   mix-blend-mode: overlay;
 }
 
-/* The picture credit, small and quiet in the top right corner. */
-.places-credit { position: absolute; top: 14px; right: 18px; z-index: 2; font-size: 11px; opacity: 0.55; }
+/* The picture credit, tucked into a quiet frosted micro-pill top right. */
+.places-credit {
+  position: absolute; top: 18px; right: 22px; z-index: 2;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(6, 12, 26, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px; opacity: 0.78;
+}
 
 /* The small text block, lifted above the shade. */
-.places-info { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
-.places-country { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
-.places-condition { font-size: 28px; font-weight: 500; }
-.places-summary { font-size: 15px; line-height: 1.6; opacity: 0.9; }
-
-/* The "Uncover location" button: a solid blue pill with a round icon. */
-.uncover-btn {
-  align-self: flex-start; margin-top: 10px; display: flex; align-items: center; gap: 12px;
-  padding: 8px 22px 8px 10px; border-radius: 12px; border: none; cursor: pointer;
-  background: #1d4f8f; color: #fff; font: inherit; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase;
-  transition: background 0.2s, transform 0.2s;
+.places-info { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; max-width: 540px; }
+.places-country { font-size: 12.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.places-condition {
+  font-size: 32px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
 }
-.uncover-btn:hover { background: #2a66b3; transform: translateY(-1px); }
+.places-summary { font-size: 15px; line-height: 1.62; opacity: 0.9; max-width: 48ch; }
+
+/* The "Uncover location" button: elevated ocean-blue pill with a crisp icon badge. */
+.uncover-btn {
+  align-self: flex-start; margin-top: 10px; display: inline-flex; align-items: center; gap: 12px;
+  padding: 8px 22px 8px 8px; border-radius: 999px;
+  border: 1px solid rgba(158, 206, 255, 0.42);
+  cursor: pointer;
+  background: linear-gradient(135deg, #1b4f94 0%, #2a6cc2 100%);
+  color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 26px rgba(6, 18, 42, 0.45);
+  transition: background 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+.uncover-btn:hover {
+  background: linear-gradient(135deg, #2460b0 0%, #367ed8 100%);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 14px 30px rgba(6, 18, 42, 0.55);
+}
+.uncover-btn:active { transform: translateY(0); }
 .uncover-icon {
-  width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: #fff; font-size: 16px;
+  width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #fff; font-size: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 /* The bottom bar: stats on the left, pager on the right, wrapping on narrow windows. */
 .places-bottom {
   position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end;
-  flex-wrap: wrap; gap: 24px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.3);
+  flex-wrap: wrap; gap: 24px; padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 /* The row of four stats. */
-.places-stats { display: flex; flex-wrap: wrap; gap: 48px; }
+.places-stats { display: flex; flex-wrap: wrap; gap: 44px; }
 .stat { display: flex; flex-direction: column; gap: 4px; }
-.stat-label { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
-.stat-value { font-size: 22px; font-weight: 500; }
+.stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.68; }
+.stat-value { font-size: 23px; font-weight: 500; }
 
 /* The pager: arrows and numbers in one row. */
 .pager { display: flex; align-items: center; gap: 14px; }
 .pager-slot { display: flex; align-items: center; gap: 12px; }
 .pager-num {
-  background: transparent; border: none; color: #fff; font: inherit; font-size: 15px; cursor: pointer;
-  opacity: 0.55; transition: opacity 0.2s;
+  background: transparent; border: none; color: #fff; font: inherit; font-size: 14.5px; cursor: pointer;
+  opacity: 0.52; transition: opacity 0.18s ease, transform 0.15s ease;
 }
-.pager-num:hover { opacity: 1; }
-.pager-num.active { opacity: 1; font-weight: 700; }
-.pager-line { display: inline-block; width: 90px; height: 1px; background: rgba(255, 255, 255, 0.8); } /* the line after the active number */
+.pager-num:hover { opacity: 1; transform: translateY(-1px); }
+.pager-num.active { opacity: 1; font-weight: 700; color: var(--weather-accent, #a8d8ff); }
+.pager-line {
+  display: inline-block; width: 84px; height: 2px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--weather-accent, #fff), rgba(255, 255, 255, 0.2));
+}
 .pager-arrow {
-  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4);
-  background: transparent; color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
-.pager-arrow:hover { background: rgba(255, 255, 255, 0.15); }
+.pager-arrow:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.6); transform: scale(1.05); }

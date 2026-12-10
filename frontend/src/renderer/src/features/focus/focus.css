@@ -1,57 +1,84 @@
-/* The whole screen: centres the card. */
+/* The whole screen: restful twilight indigo-plum gradient for calm deep focus. */
 .focus {
-  height: 100%;                          /* fill the page area */
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow-y: auto;                      /* scroll if the window is short */
-  background: linear-gradient(160deg, #12264a, #0a1428); /* dark blue */
-  color: #fff;
+  overflow-y: auto;
+  padding: 32px 24px;
+  background:
+    radial-gradient(circle at 24% 20%, rgba(167, 139, 250, 0.2), transparent 48%),
+    radial-gradient(circle at 78% 80%, rgba(244, 114, 182, 0.12), transparent 50%),
+    linear-gradient(155deg, #090b1c 0%, #161834 52%, #242147 100%);
+  color: #f7f6ff;
 }
 
 .focus-card {
-  width: 420px;
-  max-width: 90%;
-  padding: 28px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.06); /* soft glass */
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  width: 440px;
+  max-width: 92%;
+  padding: 32px 28px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(160deg, rgba(19, 18, 44, 0.9), rgba(10, 11, 28, 0.95));
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  box-shadow: var(--dark-panel-highlight), var(--shadow-elevated);
   text-align: center;
 }
 
-.focus-phase { font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
-.focus-time { font-size: 88px; font-weight: 600; line-height: 1.1; margin: 6px 0 18px; font-variant-numeric: tabular-nums; }
+.focus-phase {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.68;
+}
+.focus-time {
+  font-size: 86px; font-weight: 200; line-height: 1.05; letter-spacing: -0.04em;
+  margin: 8px 0 20px; font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.35);
+}
 
-.focus-label { margin: 22px 0 8px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; font-weight: 500; }
-.focus-note { margin: 10px 0 0; font-size: 12px; opacity: 0.6; }
+.focus-label {
+  margin: 22px 0 10px; font-size: 11.5px; letter-spacing: 0.1em;
+  text-transform: uppercase; opacity: 0.62; font-weight: 600;
+}
+.focus-note { margin: 12px 0 0; font-size: 12px; opacity: 0.6; }
 
 .focus-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
 
 .focus-btn {
-  padding: 8px 16px;
+  padding: 8px 17px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent;
+  background: rgba(255, 255, 255, 0.05);
   color: #fff;
   cursor: pointer;
-  font-size: 14px;
-  text-transform: capitalize;            /* "rain" shows as "Rain" */
+  font: inherit;
+  font-size: 13.5px;
+  text-transform: capitalize;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
 }
-.focus-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+.focus-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
 .focus-btn:disabled { opacity: 0.4; cursor: default; }
-.focus-btn.active { background: #fff; color: #0a1428; font-weight: 600; } /* chosen option */
-.focus-btn.main { background: #fff; color: #0a1428; font-weight: 600; min-width: 110px; }
+.focus-btn.active {
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.3), rgba(255, 255, 255, 0.12));
+  border-color: rgba(196, 181, 253, 0.72);
+  color: #fff; font-weight: 600;
+}
+.focus-btn.main {
+  background: #fff; color: #0a1428; border-color: #fff;
+  font-weight: 600; min-width: 116px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.focus-btn.main:hover:not(:disabled) { background: #eef5ff; }
 
 .focus-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: 0.85; }
 .focus-field input {
-  width: 90px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  width: 92px;
+  padding: 7px 8px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
+  font: inherit;
   text-align: center;
 }
+.focus-field input:focus { border-color: #c4b5fd; outline: none; box-shadow: 0 0 0 3px rgba(196, 181, 253, 0.26); }
 .focus-field input:disabled { opacity: 0.5; }
 
-.focus-volume { width: 70%; margin-top: 8px; }
+.focus-volume { width: 72%; margin-top: 8px; accent-color: #c4b5fd; cursor: pointer; }

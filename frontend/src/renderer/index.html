@@ -2,12 +2,12 @@
 <html>
   <head>
     <meta charset="UTF-8" />
-    <title>Electron</title>
+    <title>WeatherWise</title>
     <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-    <!-- img-src: Wikimedia photos. connect-src: the weather server (port 8000) and every language of Wikipedia. -->
+    <!-- img-src: Wikimedia photos + embedded 3D model textures. connect-src: local weather server, Wikipedia, and Three.js ImageBitmapLoader blob URLs. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.wikimedia.org; connect-src 'self' http://localhost:8000 http://127.0.0.1:8000 https://*.wikipedia.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.wikimedia.org; connect-src 'self' blob: http://localhost:8000 http://127.0.0.1:8000 https://*.wikipedia.org"
     />
   </head>
 

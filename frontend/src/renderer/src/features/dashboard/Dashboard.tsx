@@ -33,8 +33,14 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
   const t = (value: number): number => whole(convertTemp(value, from, units))
   const temps = weather.daily.map((d) => convertTemp(d.tempMax, from, units)) // one high per day, for the curve
 
+  const dashboardStyle = {
+    background: theme.background,
+    '--weather-accent': theme.accent,
+    '--weather-accent-soft': theme.accentSoft
+  } as React.CSSProperties
+
   return (
-    <div className="dashboard" style={{ background: theme.background }}>
+    <div className="dashboard" style={dashboardStyle}>
       {/* The weather glow around the edges. It sits behind the content (see the CSS). */}
       <WeatherTint code={condition.code} isDay={condition.isDay} />
 

@@ -50,9 +50,15 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
   // Long names ("Rio de Janeiro") get a smaller font so they never get cut off at the edges.
   const bigFontSize = `clamp(48px, min(12vw, ${100 / Math.max(bigName.length, 6)}vw), 200px)`
 
+  const placesStyle = {
+    background: theme.background,
+    '--weather-accent': theme.accent,
+    '--weather-accent-soft': theme.accentSoft
+  } as React.CSSProperties
+
   return (
     // The gradient stays as the base layer: it shows while the photo loads and when there is no photo.
-    <div className="places" style={{ background: theme.background }}>
+    <div className="places" style={placesStyle}>
       {/* LAYER 1: the photo of the place, fading in once loaded. */}
       {photo && (
         <img

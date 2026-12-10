@@ -3,6 +3,7 @@ import { useTrips } from '../../state/trips'                       // trips stor
 import { countryName } from '../../utils/country'                  // "JP" -> "Japan"
 import { searchCities, type SearchHit } from '../../utils/citySearch' // city search
 import { dayNumber, todayString } from '../../utils/tripInfo'      // date helpers
+import BestDestination from './BestDestination'                    // NEW: ranks places by weather
 import TripCard from './TripCard'                                  // one trip
 import './trips.css'                                               // styles for this screen
 
@@ -90,6 +91,9 @@ function TripsScreen(): React.JSX.Element {
           </div>
           {error && <p className="trips-error">{error}</p>}
         </section>
+
+        {/* NEW: which of your places has the best weather. */}
+        <BestDestination />
 
         {/* The trips. */}
         {sorted.length === 0 ? (

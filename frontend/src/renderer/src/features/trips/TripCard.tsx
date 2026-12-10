@@ -11,7 +11,7 @@ import { countryName } from '../../utils/country'              // "JP" -> "Japan
 import { forecastDaysFor, packList, statusText, todayString, tripStatus } from '../../utils/tripInfo' // trip maths
 import { convertTemp, tempSymbol } from '../../utils/units'    // unit conversion
 import { whole } from '../../utils/weatherView'               // rounds a number
-import HereVsThere from './HereVsThere'                        // NEW: compare home and destination
+import HereVsThere from './HereVsThere'                        // compare home and destination
 
 // "2026-12-10" -> "Thu" (read in UTC so the day never shifts).
 function shortDay(date: string): string {
@@ -27,6 +27,9 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
   const units = useSettings((s) => s.units)                    // °C or °F
   const removeTrip = useTrips((s) => s.removeTrip)             // delete this trip
   const togglePacked = useTrips((s) => s.togglePacked)         // tick an item
+  const setNotes = useTrips((s) => s.setNotes)                 // NEW: save the note
+  const addExtraItem = useTrips((s) => s.addExtraItem)         // NEW: add a custom item
+  const removeExtraItem = useTrips((s) => s.removeExtraItem)   // NEW: delete a custom item
   const savedCities = useLocations((s) => s.savedCities)       // all saved cities
   const activeCityId = useLocations((s) => s.activeCityId)     // which one is active
   const setPreviewCity = useLocations((s) => s.setPreviewCity) // choose the place
@@ -34,12 +37,14 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
   const setView = useView((s) => s.setView)                    // switch screens
 
   const home = savedCities.find((c) => c.id === activeCityId)  // where the plane takes off
+  const extraItems = trip.extraItems ?? []                     // custom items (safe for old data)
+  const [draft, setDraft] = useState('')                       // NEW: text of the item being typed
 
   const status = tripStatus(trip.start, trip.end, todayString()) // countdown state
   // The backend forecasts 7 days, so we only ask when the trip is inside that window.
   const needsForecast = status.kind === 'active' || (status.kind === 'upcoming' && status.days <= 6)
 
-  // NEW: compare only when there is a home city, the trip is not over, and the two places differ.
+  // Compare only when there is a home city, the trip is not over, and the two places differ.
   const samePlace = home !== undefined && Math.abs(home.lat - trip.lat) < 0.05 && Math.abs(home.lon - trip.lon) < 0.05
   const showComparison = home !== undefined && !samePlace && status.kind !== 'ended'
 
@@ -62,7 +67,7 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
   }, [needsForecast, trip.lat, trip.lon, trip.name, trip.country])
 
   const days = weather ? forecastDaysFor(weather.daily, trip.start, trip.end) : [] // forecast days inside the trip
-  const items = packList(days)                                  // the pack list
+  const items = packList(days)                                  // the generated pack list
   const from = weather?.units.temperature ?? 'C'                // unit the data came in
   const t = (value: number): number => whole(convertTemp(value, from, units))
 
@@ -75,6 +80,12 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
   else if (days.length === 0) forecastNote = 'No forecast for these dates yet.'
 
   const country = countryName(trip.country)                     // "Japan"
+
+  // Adds the typed custom item and clears the box.
+  const submitItem = (): void => {
+    addExtraItem(trip.id, draft)
+    setDraft('')
+  }
 
   return (
     <article className={status.kind === 'ended' ? 'trip-card ended' : 'trip-card'}>
@@ -116,7 +127,7 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
       )}
       {days.length > 0 && <p className="trip-note">Temperatures in °{tempSymbol(units)}</p>}
 
-      {/* NEW: here vs there, right now. */}
+      {/* Here vs there, right now. */}
       {showComparison && home && (
         <>
           <h3 className="trip-label">Here vs there</h3>
@@ -127,7 +138,7 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
         </>
       )}
 
-      {/* The pack list with tick boxes. */}
+      {/* The pack list: generated items first, then your own. */}
       <h3 className="trip-label">Pack list</h3>
       <ul className="trip-pack">
         {items.map((item) => (
@@ -142,8 +153,55 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
             </label>
           </li>
         ))}
+        {extraItems.map((item) => (
+          <li key={item.id} className="trip-extra">
+            <label className="trip-item">
+              <input
+                type="checkbox"
+                checked={trip.packed.includes(item.id)}
+                onChange={() => togglePacked(trip.id, item.id)}
+              />
+              <span>{item.label}</span>
+            </label>
+            <button
+              className="trip-extra-x"
+              onClick={() => removeExtraItem(trip.id, item.id)}
+              aria-label={`Remove ${item.label}`}
+            >
+              ×
+            </button>
+          </li>
+        ))}
       </ul>
       {days.length === 0 && <p className="trip-note">A basic list. It grows once the forecast is available.</p>}
+
+      {/* Add your own item. */}
+      <div className="trip-add-item">
+        <input
+          className="trip-add-input"
+          placeholder="Add your own item…"
+          value={draft}
+          maxLength={60}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') submitItem()                // Enter adds it
+          }}
+        />
+        <button className="trip-add-btn" onClick={submitItem}>
+          Add
+        </button>
+      </div>
+
+      {/* Notes. */}
+      <h3 className="trip-label">Notes</h3>
+      <textarea
+        className="trip-notes"
+        placeholder="Hotel, flight number, ideas…"
+        value={trip.notes ?? ''}
+        maxLength={1000}
+        rows={3}
+        onChange={(e) => setNotes(trip.id, e.target.value)}
+      />
 
       {/* Two buttons: the flight (needs a home city) and the plain globe view. */}
       <div className="trip-actions">

@@ -1,70 +1,100 @@
 /* The whole app: sidebar on the left, the current screen filling the rest. */
-.shell { display: flex; height: 100%; background: #000; }
+.shell { display: flex; height: 100%; background: #070d1c; }
 
 /* The bar with the screen buttons. Its width animates between the three looks. */
 .sidebar {
-  box-sizing: border-box; width: 72px; flex-shrink: 0; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0;
-  background: rgba(10, 20, 40, 0.95);                   /* nearly solid navy, no blur */
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  box-sizing: border-box; width: 74px; flex-shrink: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 0;
+  background: linear-gradient(180deg, rgba(11, 19, 38, 0.96) 0%, rgba(7, 12, 26, 0.98) 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 8px 0 32px rgba(0, 0, 0, 0.35);
   z-index: 50;                                          /* stays above the screens */
-  transition: width 0.2s ease, padding 0.2s ease;
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease;
 }
 
 /* Narrow: icons only. */
-.sidebar--rail { width: 72px; }
+.sidebar--rail { width: 74px; }
 
 /* Wide: icons with names. */
-.sidebar--open { width: 208px; align-items: stretch; padding: 20px 12px; }
+.sidebar--open { width: 214px; align-items: stretch; padding: 18px 12px; }
 
 /* Hidden: no width at all. "visibility: hidden" (after the slide) also takes the buttons out of the Tab order. */
 .sidebar--hidden {
-  width: 0; padding: 20px 0; border-right: 0; visibility: hidden;
+  width: 0; padding: 18px 0; border-right: 0; box-shadow: none; visibility: hidden;
   transition: width 0.2s ease, padding 0.2s ease, visibility 0s linear 0.2s;
 }
 
 /* One round-cornered button. */
 .side-btn {
+  position: relative;
   box-sizing: border-box; height: 44px; min-width: 44px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; gap: 12px;
-  border: 1px solid transparent; border-radius: 14px; background: transparent;
-  color: #fff; font: inherit; font-size: 20px; cursor: pointer;
-  opacity: 0.6;                                         /* dim until hovered or active */
+  border: 1px solid transparent; border-radius: var(--radius-md); background: transparent;
+  color: #f0f6ff; font: inherit; font-size: 19px; cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
-.side-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
-.side-btn.active { opacity: 1; background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); }
+.side-btn:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.side-btn:active { transform: scale(0.97); }
+.side-btn.active {
+  opacity: 1;
+  background: linear-gradient(135deg, rgba(124, 196, 255, 0.24), rgba(255, 255, 255, 0.12));
+  border-color: rgba(145, 210, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(4, 12, 30, 0.35);
+}
+
+/* Subtle glowing accent bar on the left of the active navigation item. */
+.side-btn.active::before {
+  content: '';
+  position: absolute; left: 4px; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 999px; background: var(--accent-sky);
+  box-shadow: 0 0 10px rgba(124, 196, 255, 0.8);
+}
 
 /* In the wide sidebar the icon and the name sit side by side, aligned to the left. */
-.sidebar--open .side-btn { justify-content: flex-start; padding: 0 12px; }
+.sidebar--open .side-btn { justify-content: flex-start; padding: 0 14px; }
 
 /* The names only show in the wide sidebar. */
-.side-label { display: none; white-space: nowrap; font-size: 14px; }
+.side-label { display: none; white-space: nowrap; font-size: 14px; font-weight: 500; letter-spacing: 0.01em; }
 .sidebar--open .side-label { display: inline; }
 
 /* The « / » button at the top is a bit smaller and sits on the right when the sidebar is wide. */
-.side-toggle { font-size: 18px; opacity: 0.5; }
-.sidebar--open .side-toggle { align-self: flex-end; justify-content: center; padding: 0; width: 44px; }
+.side-toggle { font-size: 18px; opacity: 0.55; margin-bottom: 4px; }
+.sidebar--open .side-toggle { align-self: flex-end; justify-content: center; padding: 0; width: 42px; }
 
 /* The "Hide" button sits at the bottom. */
-.side-hide { margin-top: auto; }
+.side-hide { margin-top: auto; opacity: 0.55; }
 
 /* The small tab on the left edge while the sidebar is hidden (middle of the window, clear of the panels). */
 .side-reveal {
   position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60;
-  width: 20px; height: 64px; border: 1px solid rgba(255, 255, 255, 0.2); border-left: 0;
-  border-radius: 0 12px 12px 0; background: rgba(10, 20, 40, 0.85);
-  color: #fff; font-size: 16px; cursor: pointer; opacity: 0.55;
-  transition: width 0.15s ease, opacity 0.15s ease;
+  width: 22px; height: 68px; border: 1px solid rgba(255, 255, 255, 0.2); border-left: 0;
+  border-radius: 0 14px 14px 0;
+  background: rgba(11, 19, 38, 0.9);
+  box-shadow: 6px 0 20px rgba(0, 0, 0, 0.4);
+  color: #fff; font-size: 16px; cursor: pointer; opacity: 0.65;
+  transition: width 0.16s ease, opacity 0.16s ease, background 0.16s ease;
 }
-.side-reveal:hover { width: 30px; opacity: 1; }
+.side-reveal:hover { width: 32px; opacity: 1; background: rgba(20, 36, 68, 0.95); }
 
 /* The area for the current screen. "relative" lets the loading chips sit on top of it. */
 .shell-main { position: relative; flex: 1; min-width: 0; }
 
 /* The small "Updated 3 min ago" text under the summary. */
-.updated-label { align-self: flex-start; font-size: 12px; opacity: 0.7; }
+.updated-label {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11.5px; letter-spacing: 0.02em; opacity: 0.85;
+}
 
 /* People who turned animations off in Windows get an instant switch. */
 @media (prefers-reduced-motion: reduce) {
-  .sidebar, .sidebar--hidden, .side-reveal { transition: none; }
+  .sidebar, .sidebar--hidden, .side-reveal, .side-btn { transition: none; }
 }

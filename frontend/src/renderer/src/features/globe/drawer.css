@@ -1,52 +1,74 @@
 /* The button that opens the drawer. Absolute inside .globe-screen, so it floats over the globe. */
 .drawer-toggle {
   position: absolute; left: 24px; bottom: 24px; z-index: 30;
-  padding: 8px 16px; border-radius: 999px; cursor: pointer;
-  background: rgba(10, 20, 40, 0.9); color: #fff; font: inherit; font-size: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 9px 18px; border-radius: 999px; cursor: pointer;
+  background: rgba(10, 19, 38, 0.92); color: #f5f9ff; font: inherit; font-size: 13px; font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 26px rgba(2, 6, 18, 0.48);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+}
+.drawer-toggle:hover {
+  background: rgba(18, 32, 62, 0.96);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
 }
 
 /* The drawer: slid out of view to the left by default. */
 .drawer {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 300px; z-index: 40;
-  display: flex; flex-direction: column; gap: 10px; padding: 18px; overflow-y: auto;
-  background: rgba(10, 20, 40, 0.96);                 /* nearly solid, no blur (blur is slow) */
-  border-right: 1px solid rgba(255, 255, 255, 0.18);
-  transform: translateX(-105%);                       /* parked off-screen */
-  transition: transform 0.25s ease;                   /* slides in and out */
+  position: absolute; top: 0; bottom: 0; left: 0; width: 310px; z-index: 40;
+  display: flex; flex-direction: column; gap: 12px; padding: 20px; overflow-y: auto;
+  background: linear-gradient(180deg, rgba(11, 20, 40, 0.97), rgba(7, 13, 27, 0.98));
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 16px 0 42px rgba(2, 6, 18, 0.55);
+  transform: translateX(-105%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .drawer.open { transform: translateX(0); }
 
 .drawer-header { display: flex; justify-content: space-between; align-items: center; }
-.drawer-title { font-size: 16px; font-weight: 600; }
-.drawer-close { background: transparent; border: none; color: #fff; font-size: 22px; cursor: pointer; }
+.drawer-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.drawer-close {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+  transition: background 0.15s ease;
+}
+.drawer-close:hover { background: rgba(255, 255, 255, 0.18); }
 
 .drawer-search {
   padding: 10px 14px; border-radius: 12px; font: inherit; font-size: 14px; color: #fff;
-  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); outline: none;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); outline: none;
 }
+.drawer-search:focus { border-color: var(--accent-sky); box-shadow: 0 0 0 3px var(--accent-focus); }
 
-.drawer-section { font-size: 12px; opacity: 0.6; margin-top: 6px; }
-.muted { font-size: 12px; opacity: 0.6; }
+.drawer-section { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; margin-top: 6px; }
+.muted { font-size: 12.5px; opacity: 0.68; line-height: 1.45; }
 
 /* Search results and saved rows share the same look. */
 .drawer-results, .drawer-list { display: flex; flex-direction: column; gap: 4px; }
 .result-row, .city-row {
-  display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 10px;
-  border: 1px solid transparent;
+  display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 12px;
+  border: 1px solid transparent; transition: background 0.15s ease, border-color 0.15s ease;
 }
-.city-row.active { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); }
+.city-row.active {
+  background: linear-gradient(135deg, rgba(124, 196, 255, 0.2), rgba(255, 255, 255, 0.08));
+  border-color: rgba(145, 210, 255, 0.42);
+}
 
 .result-main, .city-main {
   flex: 1; display: flex; justify-content: space-between; gap: 8px; text-align: left;
-  background: transparent; border: none; color: #fff; font: inherit; font-size: 14px; cursor: pointer; padding: 6px;
+  background: transparent; border: none; color: #fff; font: inherit; font-size: 13.5px; cursor: pointer; padding: 7px 8px;
 }
 .result-main:hover, .city-main:hover { background: rgba(255, 255, 255, 0.08); border-radius: 8px; }
 
 .result-add {
-  padding: 4px 10px; border-radius: 999px; border: none; cursor: pointer;
+  padding: 5px 12px; border-radius: 999px; border: none; cursor: pointer;
   background: #fff; color: #0a1428; font-size: 12px; font-weight: 600;
 }
-.city-remove { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; opacity: 0.7; }
-.city-remove:hover { opacity: 1; }
+.city-remove {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: transparent; border: none; color: #fff; font-size: 16px; cursor: pointer; opacity: 0.62;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.city-remove:hover { opacity: 1; background: rgba(229, 72, 77, 0.3); }
 .city-remove:disabled { opacity: 0.2; cursor: not-allowed; }
