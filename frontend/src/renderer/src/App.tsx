@@ -15,6 +15,7 @@ import Sidebar from './features/shell/Sidebar'         // the screen buttons
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 import PlacesScreen from './features/places/PlacesScreen' // the places screen
+import DailyScreen from './features/daily/DailyScreen'    // Daily Landfall + Special Cards Vault
 import TripsScreen from './features/trips/TripsScreen' // the trips screen
 import FocusScreen from './features/focus/FocusScreen' // the focus timer screen
 import SettingsScreen from './features/settings/SettingsScreen' // the settings screen
@@ -223,12 +224,13 @@ function App(): React.JSX.Element {
         {view === 'dashboard' && <Dashboard weather={weather} />}
         {view === 'places' && <PlacesScreen weather={weather} />}
         {view === 'globe' && <GlobeScreen weather={weather} />}
+        {view === 'daily' && <DailyScreen />}
         {view === 'trips' && <TripsScreen />}
         {view === 'focus' && <FocusScreen weather={weather} />}
         {view === 'settings' && <SettingsScreen />}
 
-        {/* The buddy appears on every screen except Settings, Focus and Trips. "Best time" always means the coming hours. */}
-        {showBuddy && view !== 'settings' && view !== 'focus' && view !== 'trips' && (
+        {/* The buddy appears on main weather screens. "Best time" always means the coming hours. */}
+        {showBuddy && view !== 'settings' && view !== 'focus' && view !== 'trips' && view !== 'daily' && (
           <Buddy code={buddyCondition.code} isDay={buddyCondition.isDay} hours={nextHours(weather)} />
         )}
 

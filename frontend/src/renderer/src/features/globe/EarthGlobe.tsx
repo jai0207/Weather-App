@@ -3,10 +3,19 @@ import * as THREE from 'three'
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useAmbient } from '../../state/ambient'           // is ambient mode open? is the tour running?
 import { useFlight } from '../../state/flight'             // NEW: the plane flight to play
-import { useLocations } from '../../state/locations'       // saved cities + active city + preview + actions
+import { useLocations, type SavedCity } from '../../state/locations' // saved cities + active city + preview + visited
+import { pickDawnCity } from '../../utils/dawnChaser'      // live 6 AM sunrise meridian picker
 import type { CityRef } from '../../api/weatherApi'        // shape of one saved city {id, name, lat, lon}
 import type { ConditionCode } from '../../api/types'       // clear, rain, snow, ...
-import citiesRaw from '../../assets/cities.json'           // the ~34,000 world cities
+import {
+  bigCities,
+  denseCities,
+  mediumCities,
+  nearestCity,
+  tourCities,
+  worldCities,
+  type WorldCity
+} from '../../utils/worldCities'
 import dayTexture from '../../assets/earth/blue-marble.jpg' // satellite photo of Earth
 import bumpTexture from '../../assets/earth/topology.png'   // height map: makes mountains look raised
 import skyTexture from '../../assets/earth/night-sky.png'   // star field behind the globe
@@ -15,68 +24,6 @@ import PlaceCard from './PlaceCard'                         // the card with pho
 import { createGlobeWeatherEffects, type WeatherEffects } from './globeWeatherEffects' // clouds + weather particles
 import { createDayNight, type DayNight } from './globeDayNight' // the night shadow
 import { createGlobeFlight, type GlobeFlight } from './globeFlight' // NEW: the plane and its route
-
-// ---------- world city data (built once, when the file loads) ----------
-
-type CityRecord = [string, string, number, number, number, string?] // [name, country, lat, lng, population, state]
-
-interface WorldCity {
-  name: string
-  country: string
-  lat: number
-  lng: number
-  population: number
-}
-
-// Turn the compact arrays into readable objects. This runs once, not on every redraw.
-const worldCities: WorldCity[] = (citiesRaw as unknown as CityRecord[]).map(
-  ([name, country, lat, lng, population]) => ({ name, country, lat, lng, population })
-)
-
-// Picks cities for labels so that no two labels are closer than "minDegrees" (stops piles of overlapping names).
-function pickSpread(cities: WorldCity[], minDegrees: number): WorldCity[] {
-  const chosen: WorldCity[] = []                           // the cities we keep
-  for (const c of cities) {                                // cities are already sorted, biggest first
-    const tooClose = chosen.some((k) => {                  // is any kept city right next to this one?
-      const dLat = k.lat - c.lat                           // difference in latitude
-      let dLng = Math.abs(k.lng - c.lng)                   // difference in longitude
-      if (dLng > 180) dLng = 360 - dLng                    // take the short way around the globe
-      return dLat * dLat + dLng * dLng < minDegrees * minDegrees // closer than the limit?
-    })
-    if (!tooClose) chosen.push(c)                          // keep it only if it has room
-  }
-  return chosen
-}
-
-// Cities that get a NAME LABEL when zoomed in: 1 million+ people, never closer than 1.2 degrees to a bigger one.
-const bigCities = pickSpread(worldCities.filter((c) => c.population >= 1_000_000), 1.2)
-
-// Cities that get a DOT when zoomed out: 500,000+ people.
-const mediumCities = worldCities.filter((c) => c.population >= 500_000)
-
-// Cities that get a DOT when zoomed in: 100,000+ people (far fewer than all 34,000, so it stays smooth).
-const denseCities = worldCities.filter((c) => c.population >= 100_000)
-
-// The world cities the auto-tour may visit (5 million+ people, so every stop is a well-known place).
-const tourCities = worldCities.filter((c) => c.population >= 5_000_000)
-
-// Finds the city closest to a point. Uses ALL cities, so every town stays clickable.
-function nearestCity(lat: number, lng: number): WorldCity {
-  let best = worldCities[0]                                 // best match so far
-  let bestDist = Infinity                                   // its distance (starts "infinitely far")
-  const cosLat = Math.cos((lat * Math.PI) / 180)            // longitude lines get closer near the poles
-  for (const city of worldCities) {
-    const dLat = city.lat - lat                             // difference in latitude
-    let dLng = Math.abs(city.lng - lng)                     // difference in longitude
-    if (dLng > 180) dLng = 360 - dLng                       // take the short way around the globe
-    const dist = dLat * dLat + (dLng * cosLat) ** 2         // squared distance is enough for comparing
-    if (dist < bestDist) {
-      bestDist = dist
-      best = city
-    }
-  }
-  return best
-}
 
 // One label on the globe: used for the active saved city, big cities and the previewed city.
 interface LabelItem {
@@ -120,6 +67,7 @@ function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: Eart
 
   const ambient = useAmbient((state) => state.on)           // true while ambient mode is open
   const touring = useAmbient((state) => state.touring)      // true while the auto-tour runs
+  const dawn = useAmbient((state) => state.dawn)            // true while chasing the live sunrise line
   const flightPending = useFlight((state) => state.pending) // NEW: true when a flight should be played
   const ambientRef = useRef(false)                          // the same value, readable inside the click handler
   const wasAmbientRef = useRef(false)                       // lets us fly back only when ambient mode CLOSES
@@ -129,8 +77,8 @@ function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: Eart
   const [zoomLevel, setZoomLevel] = useState<'far' | 'near'>('far') // changes only when the threshold is crossed
   const [pulse, setPulse] = useState<Pulse | null>(null)            // where the short ripple plays, or null for none
 
-  // Saved cities, the active one, the previewed one, and the actions that change them.
-  const { savedCities, activeCityId, previewCity, setActiveCity, addCity, setPreviewCity } = useLocations()
+  // Saved cities, active, previewed, and Fog-of-War discovered cities.
+  const { savedCities, activeCityId, previewCity, visitedCities, setActiveCity, addCity, setPreviewCity } = useLocations()
 
   // The previewed city as a full record with population (for the card). Recomputed only when the preview changes.
   const picked: WorldCity | null = useMemo(() => {
@@ -183,8 +131,9 @@ function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: Eart
       // Clicking the globe: preview the nearest city. The card, label and weather all follow the store.
       .onGlobeClick(({ lat, lng }) => {
         const city = nearestCity(lat, lng)   // the closest city to the click
-        if (ambientRef.current) {            // in ambient mode we only show a calm caption
-          useAmbient.getState().setTouring(false) // a click of your own stops the tour
+        if (ambientRef.current) {            // in ambient mode we light up the city on Fog of War Earth and show a caption
+          useAmbient.getState().setTouring(false) // a click of your own stops automated tours / dawn chaser
+          useLocations.getState().markVisited({ name: city.name, country: city.country, lat: city.lat, lon: city.lng })
           setAmbientPick(city)               // remember the place for the caption and its label
           globeRef.current?.pointOfView({ lat: city.lat, lng: city.lng }, 1200) // glide there, keep the zoom
           setPulse({ lat: city.lat, lng: city.lng }) // one ripple
@@ -303,6 +252,28 @@ function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: Eart
     return () => clearInterval(id)                           // stop when the tour ends
   }, [ambient, touring])
 
+  // Dawn Chaser: slowly glides westward along Earth's live 6 AM sunrise line.
+  useEffect(() => {
+    if (!ambient || !dawn) return undefined
+    const recent: string[] = []
+
+    const visitDawn = (): void => {
+      const globe = globeRef.current
+      if (!globe) return
+      const city = pickDawnCity(mediumCities, new Date(), recent)
+      if (!city) return
+      recent.push(city.name)
+      if (recent.length > 5) recent.shift()
+      setAmbientPick(city)
+      globe.pointOfView({ lat: city.lat, lng: city.lng, altitude: 1.75 }, 2500)
+      setPulse({ lat: city.lat, lng: city.lng })
+    }
+
+    visitDawn()
+    const id = setInterval(visitDawn, TOUR_MS)
+    return () => clearInterval(id)
+  }, [ambient, dawn])
+
   // Entering or leaving ambient mode.
   useEffect(() => {
     const globe = globeRef.current
@@ -324,15 +295,43 @@ function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: Eart
     wasAmbientRef.current = ambient
   }, [ambient])
 
-  // EFFECT 2: the saved-city pins. Small, flat, no labels, no animation. None in ambient mode.
+  // EFFECT 2: saved-city pins in normal mode, or Fog-of-War glowing night lights in ambient mode.
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return // the globe isn't ready yet
 
+    if (ambient) {
+      // Combine saved cities and discovered places into golden night-light beacons.
+      const seen = new Set<string>()
+      const litPoints: SavedCity[] = []
+      for (const c of [...savedCities, ...visitedCities]) {
+        const key = `${Math.round(c.lat * 20)},${Math.round(c.lon * 20)}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        litPoints.push({ id: `lit-${key}`, name: c.name, country: c.country, lat: c.lat, lon: c.lon })
+      }
+      globe
+        .pointsData(litPoints)
+        .pointLat((d) => (d as SavedCity).lat)
+        .pointLng((d) => (d as SavedCity).lon)
+        .pointAltitude(0.003)
+        .pointRadius(0.085)
+        .pointColor(() => '#ffd36b')
+        .pointLabel((d) => `<b>${(d as SavedCity).name}</b>`)
+        .onPointClick((d) => {
+          const c = d as SavedCity
+          useAmbient.getState().setTouring(false)
+          setAmbientPick({ name: c.name, country: c.country ?? '', lat: c.lat, lng: c.lon, population: 0 })
+          globeRef.current?.pointOfView({ lat: c.lat, lng: c.lon }, 1200)
+          setPulse({ lat: c.lat, lng: c.lon })
+        })
+      return
+    }
+
     const isActive = (d: object): boolean => (d as CityRef).id === activeCityId
 
     globe
-      .pointsData(ambient ? [] : savedCities)                           // one small pin per saved city (none in ambient)
+      .pointsData(savedCities)                                          // one small pin per saved city
       .pointLat((d) => (d as CityRef).lat)
       .pointLng((d) => (d as CityRef).lon)
       .pointAltitude(0.002)                                             // almost flat on the surface, so no tall tubes
@@ -340,7 +339,7 @@ function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: Eart
       .pointColor((d) => (isActive(d) ? '#ffffff' : '#ffd36b'))         // active = white, others = gold
       .pointLabel((d) => `<b>${(d as CityRef).name}</b>`)               // name appears only on hover
       .onPointClick((d) => setActiveCity((d as CityRef).id))            // clicking a pin selects it (and clears the preview)
-  }, [savedCities, activeCityId, setActiveCity, ambient])
+  }, [savedCities, visitedCities, activeCityId, setActiveCity, ambient])
 
   // EFFECT 3: the city dots and the few name labels. In ambient mode only the clicked place has a label.
   useEffect(() => {

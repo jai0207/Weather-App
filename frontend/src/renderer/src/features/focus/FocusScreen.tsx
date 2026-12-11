@@ -4,6 +4,7 @@ import { useFocus } from '../../state/focus' // the timer store
 import { useSettings } from '../../state/settings' // chosen °C / °F unit
 import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icons
 import { soundNames } from '../../utils/focusAudio' // sounds found in assets/sounds
+import { stormStageAt } from '../../utils/stormTimer' // storm-to-clear progression
 import { convertTemp, tempSymbol } from '../../utils/units' // unit formatting
 import { hourLabel, nextHours, whole } from '../../utils/weatherView' // next-hour glance
 import WeatherParticles from '../effects/WeatherParticles' // subtle live weather atmosphere
@@ -48,6 +49,9 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
   const progress = totalMs > 0 ? Math.max(0, Math.min(1, left / totalMs)) : 0
   const dashOffset = RING_CIRCUMFERENCE * (1 - progress)
   const idle = f.status === 'idle'
+  const stormActive = f.sound === 'storm'
+  const stormStage = stormActive ? stormStageAt(1 - progress, f.phase) : null
+  const activeCode = stormStage ? stormStage.code : weather?.current.condition.code
   const soundPlaying = f.status === 'running' && f.phase === 'work' && f.sound !== 'none'
 
   const clockDate = new Date(now)
@@ -59,9 +63,17 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
     : null
   const upcoming = weather ? nextHours(weather).slice(0, 3) : []
 
+  const rootClass = [
+    'focus',
+    f.phase === 'break' ? 'is-break' : '',
+    stormStage ? `is-storm-${stormStage.code}` : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className={f.phase === 'break' ? 'focus is-break' : 'focus'}>
-      {weather && <WeatherParticles code={weather.current.condition.code} />}
+    <div className={rootClass}>
+      {activeCode && <WeatherParticles code={activeCode} />}
 
       <div className="focus-stage">
         {/* Desk Standby top header: minimal clock + live city weather glance. */}
@@ -102,6 +114,13 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
               </div>
             </div>
           </div>
+
+          {stormStage && (
+            <div className="focus-storm-pill">
+              <ConditionIcon code={stormStage.code} isDay={true} size={18} />
+              <span>{stormStage.label}</span>
+            </div>
+          )}
 
           {/* Start / Pause and Reset. */}
           <div className="focus-row">
@@ -146,22 +165,24 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
             </label>
           </div>
 
-          {/* Sound: plays only during a focus session, with live equalizer bars when active. */}
-          <h2 className="focus-label">Sound</h2>
+          {/* Sound: Storm->Clear mode or individual ambient sounds, with equalizer bars when active. */}
+          <h2 className="focus-label">Soundscape</h2>
           {soundNames.length === 0 ? (
             <p className="focus-note">No sounds found in assets/sounds.</p>
           ) : (
             <div className="focus-row">
-              {['none', ...soundNames].map((name) => {
+              {['storm', 'none', ...soundNames].map((name) => {
                 const active = name === f.sound
                 const animating = active && soundPlaying
+                const label = name === 'storm' ? '⛈️ Storm → Clear' : name === 'none' ? 'None' : name
                 return (
                   <button
                     key={name}
                     className={active ? 'focus-btn active' : 'focus-btn'}
                     onClick={() => f.setSound(name)}
+                    title={name === 'storm' ? 'Weather clears from storm to sunny birdsong as your focus ends' : undefined}
                   >
-                    <span>{name === 'none' ? 'None' : name}</span>
+                    <span>{label}</span>
                     {animating && (
                       <span className="focus-eq" aria-hidden="true">
                         <i />

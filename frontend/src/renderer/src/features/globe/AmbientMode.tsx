@@ -25,12 +25,17 @@ function formatMs(ms: number): string {
 }
 
 function AmbientMode({ code }: { code: ConditionCode }): React.JSX.Element {
-  const { on, setOn, touring, setTouring } = useAmbient() // open / close, and the tour switch
-  const focus = useFocus()                                // NEW: phase, status, end time, time left
-  const [now, setNow] = useState(new Date())              // clock (also drives the countdown)
-  const { savedCities, activeCityId, previewCity } = useLocations()
-  const name = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? '' // shown city
-  const url = files[`../../assets/sounds/${SOUND[code]}.mp3`] // file for this weather
+  const { on, setOn, touring, setTouring, dawn, setDawn } = useAmbient() // ambient, tour, and dawn chaser
+  const focus = useFocus()
+  const [now, setNow] = useState(() => new Date())
+  const { savedCities, activeCityId, previewCity, visitedCities } = useLocations()
+  const name = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
+  const url = files[`../../assets/sounds/${SOUND[code]}.mp3`]
+
+  // Count unique earned night-light cities (saved + visited) for Fog of War Earth.
+  const litCount = new Set(
+    [...savedCities, ...visitedCities].map((c) => `${Math.round(c.lat * 20)},${Math.round(c.lon * 20)}`)
+  ).size
 
   // Leaving the Globe screen closes ambient mode
   useEffect(() => () => setOn(false), [setOn])
@@ -54,13 +59,14 @@ function AmbientMode({ code }: { code: ConditionCode }): React.JSX.Element {
   // Clock and Esc key
   useEffect(() => {
     if (!on) return undefined
-    setNow(new Date())
+    const t0 = setTimeout(() => setNow(new Date()), 0)
     const tick = setInterval(() => setNow(new Date()), 1000)
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setOn(false)                // Esc leaves (and stops the tour)
     }
     window.addEventListener('keydown', onKey)
     return () => {
+      clearTimeout(t0)
       clearInterval(tick)
       window.removeEventListener('keydown', onKey)
     }
@@ -88,16 +94,25 @@ function AmbientMode({ code }: { code: ConditionCode }): React.JSX.Element {
       {focusLine && <div className="ambient-focus">{focusLine}</div>}
       <div className="ambient-text">
         <div className="ambient-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-        <div className="ambient-city">{name}</div>
+        <div className="ambient-city">
+          {dawn ? 'Chasing Sunrise (6 AM)' : name}
+        </div>
+        <div className="ambient-lit">✨ {litCount} {litCount === 1 ? 'city' : 'cities'} lit</div>
         {!url && <div>Missing {SOUND[code]}.mp3</div>}
       </div>
-      {/* Starts or stops the auto-tour. */}
-      <button className="ambient-tour" onClick={() => setTouring(!touring)}>
-        {touring ? '■ Stop tour' : '▶ Tour'}
-      </button>
-      <button className="ambient-exit" onClick={() => setOn(false)}>
-        Exit (Esc)
-      </button>
+
+      {/* Bottom-right control strip: Dawn Chaser, World Tour, and Exit */}
+      <div className="ambient-controls">
+        <button className={dawn ? 'ambient-ctrl active' : 'ambient-ctrl'} onClick={() => setDawn(!dawn)}>
+          {dawn ? '■ Stop dawn' : '🌅 Dawn Chaser'}
+        </button>
+        <button className={touring ? 'ambient-ctrl active' : 'ambient-ctrl'} onClick={() => setTouring(!touring)}>
+          {touring ? '■ Stop tour' : '▶ Tour'}
+        </button>
+        <button className="ambient-ctrl" onClick={() => setOn(false)}>
+          Exit (Esc)
+        </button>
+      </div>
     </div>
   )
 }

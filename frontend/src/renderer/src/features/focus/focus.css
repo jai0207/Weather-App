@@ -20,6 +20,36 @@
   --focus-ring-color: #5eead4;
   --focus-ring-glow: rgba(94, 234, 212, 0.52);
 }
+.focus.is-storm-thunderstorm {
+  --focus-ring-color: #c4b5fd;
+  --focus-ring-glow: rgba(167, 139, 250, 0.72);
+}
+.focus.is-storm-rain {
+  --focus-ring-color: #67e8f9;
+  --focus-ring-glow: rgba(103, 232, 249, 0.62);
+}
+.focus.is-storm-partly_cloudy {
+  --focus-ring-color: #93c5fd;
+  --focus-ring-glow: rgba(147, 197, 253, 0.56);
+}
+.focus.is-storm-clear {
+  --focus-ring-color: #ffd166;
+  --focus-ring-glow: rgba(255, 209, 102, 0.66);
+}
+
+.focus-storm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px auto 14px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(247, 250, 255, 0.92);
+}
 
 .focus-stage {
   position: relative;

@@ -1,6 +1,7 @@
 
 import { create } from 'zustand'                                       // builds the store
 import { playChime, playSound, stopSound } from '../utils/focusAudio'  // sound helpers
+import { stormStageAt } from '../utils/stormTimer'                     // storm-to-clear progression
 
 export type Phase = 'work' | 'break'                                   // which part we are in
 export type Status = 'idle' | 'running' | 'paused'                     // what the timer is doing
@@ -27,8 +28,18 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 // Plays the sound only while a focus session is running; otherwise silence.
 function syncSound(s: FocusState): void {
-  if (s.status === 'running' && s.phase === 'work' && s.sound !== 'none') playSound(s.sound, s.volume)
-  else stopSound()
+  if (s.status !== 'running' || s.phase !== 'work' || s.sound === 'none') {
+    stopSound()
+    return
+  }
+  if (s.sound === 'storm') {
+    const total = s.workMin * MIN
+    const left = s.endAt !== null ? Math.max(0, s.endAt - Date.now()) : s.remainingMs
+    const elapsed = total > 0 ? 1 - left / total : 0
+    playSound(stormStageAt(elapsed, s.phase).sound, s.volume)
+    return
+  }
+  playSound(s.sound, s.volume)
 }
 
 // Shows a desktop notification (ignored if the system refuses).
@@ -42,12 +53,16 @@ function notify(text: string): void {
 
 let timerId: ReturnType<typeof setInterval> | null = null              // the checking loop
 
-// Checks four times a second whether the end time has passed.
+// Checks four times a second whether the end time has passed (and updates Storm Timer stage audio).
 function startLoop(): void {
   if (timerId !== null) return                                         // already checking
   timerId = setInterval(() => {
-    const { status, endAt } = useFocus.getState()
-    if (status === 'running' && endAt !== null && Date.now() >= endAt) finish()
+    const s = useFocus.getState()
+    if (s.status === 'running' && s.endAt !== null && Date.now() >= s.endAt) {
+      finish()
+      return
+    }
+    if (s.sound === 'storm') syncSound(s)
   }, 250)
 }
 

@@ -15,6 +15,7 @@ const ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
   { id: 'places', label: 'Places', icon: '📍' },
   { id: 'globe', label: 'Globe', icon: '🌍' },
+  { id: 'daily', label: 'Daily', icon: '🎯' },
   { id: 'trips', label: 'Trips', icon: '🧳' },
   { id: 'focus', label: 'Focus', icon: '⏱️' },
   { id: 'settings', label: 'Settings', icon: '⚙️' }
