@@ -7,6 +7,7 @@ import { useFocus } from './state/focus'                 // focus timer store (f
 import { useSettings } from './state/settings'         // is the buddy switched on?
 import { useWeatherUi } from './state/weatherUi'       // selected day
 import { useView } from './state/view'                 // which screen is showing
+import { auroraTint } from './theme/auroraTint'        // NEW: aurora colors for each weather
 import { convertTemp, tempSymbol } from './utils/units' // tray weather unit formatting
 import { nextHours, whole } from './utils/weatherView' // coming hours + rounded temp
 import Buddy from './features/buddy/Buddy'             // the weather buddy
@@ -201,11 +202,20 @@ function App(): React.JSX.Element {
       ? weather.current.condition
       : (weather.daily[selectedDayIndex] ?? weather.current).condition
 
+  // NEW: the aurora takes the colors of the weather being shown.
+  const tint = auroraTint(buddyCondition.code, buddyCondition.isDay)
+  const mainStyle = {
+    position: 'relative',
+    '--aurora-1': tint[0],
+    '--aurora-2': tint[1],
+    '--aurora-3': tint[2]
+  } as React.CSSProperties
+
   return (
     <div className="shell">
       <Sidebar />
 
-      <main className="shell-main" style={{ position: 'relative' }}>
+      <main className="shell-main" style={mainStyle}>
         <div className="shell-drag" aria-hidden="true" />
         {view === 'dashboard' && <Dashboard weather={weather} />}
         {view === 'places' && <PlacesScreen weather={weather} />}

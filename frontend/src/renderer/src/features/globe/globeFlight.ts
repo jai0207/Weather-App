@@ -49,7 +49,7 @@ function slerp(a: THREE.Vector3, b: THREE.Vector3, omega: number, t: number): TH
   return a.clone().multiplyScalar(Math.sin((1 - t) * omega) / s).add(b.clone().multiplyScalar(Math.sin(t * omega) / s))
 }
 
-// Builds the simple plane (nose along +Z, wings along X). Used when there is no model.
+// Builds the simple plane (nose along +Z, wings along X). Used when the model is not ready.
 function buildSimplePlane(): { group: THREE.Group; free: () => void } {
   const group = new THREE.Group()                          // holds all parts
   const geometries: THREE.BufferGeometry[] = []            // to free later
@@ -94,6 +94,23 @@ function prepareModel(scene: THREE.Object3D): THREE.Group {
   return holder
 }
 
+// ---------- the model, loaded ONCE for the whole app ----------
+let sharedModel: THREE.Group | null = null                 // the ready model (null until it has loaded)
+
+// Starts loading the model in the background. This runs as soon as the app loads this file,
+// so the model is usually ready long before the first flight.
+function preloadModel(): void {
+  const url = Object.values(modelFiles)[0]                 // the first .glb in the folder
+  if (!url) return                                         // no model added: the simple plane is used
+  new GLTFLoader()
+    .loadAsync(url)
+    .then((gltf) => {
+      sharedModel = prepareModel(gltf.scene)               // ready for every flight from now on
+    })
+    .catch((e) => console.warn('Plane model could not load, using the simple plane', e))
+}
+if (typeof window !== 'undefined') preloadModel()          // start now (not in tests or on a server)
+
 // The things that exist while a flight is shown.
 interface Active {
   points: THREE.Vector3[]                                  // route points in the globe's 3D space
@@ -117,36 +134,22 @@ export function createGlobeFlight(globe: GlobeInstance): GlobeFlight {
   const scene = globe.scene()                              // the three.js scene
   const unit = globe.getGlobeRadius() / 100                // size unit that follows the globe size
   let active: Active | null = null                         // the flight on screen, if any
-  let template: THREE.Group | null = null                  // the loaded model, once it has arrived
-  let disposed = false                                     // true after dispose
   const right = new THREE.Vector3()                        // reused vectors, so no garbage every frame
   const up = new THREE.Vector3()
   const forward = new THREE.Vector3()
   const basis = new THREE.Matrix4()
 
-  // Load the model once, in the background. Until it arrives (or if it fails) the simple plane is used.
-  const modelUrl = Object.values(modelFiles)[0]
-  if (modelUrl) {
-    new GLTFLoader()
-      .loadAsync(modelUrl)
-      .then((gltf) => {
-        if (disposed) return                               // the globe closed while loading
-        template = prepareModel(gltf.scene)                // ready for the next flight
-      })
-      .catch((e) => console.warn('Plane model could not load, using the simple plane', e))
-  }
-
-  // Makes one plane for a flight: a copy of the model, or the simple plane.
+  // Makes one plane for a flight: a copy of the shared model, or the simple plane.
   function makePlane(): { group: THREE.Group; free: () => void } {
-    if (template) {
-      const copy = template.clone(true)                    // shares the model's shapes and materials
+    if (sharedModel) {
+      const copy = sharedModel.clone(true)                 // shares the model's shapes and materials
       copy.traverse((o) => {
         o.raycast = () => {}                               // never catches clicks or hovers
       })
       const group = new THREE.Group()                      // the holder that flies
       group.add(copy)
       group.scale.setScalar(PLANE_SCALE * unit)            // follow the globe size
-      return { group, free: () => {} }                     // shared parts are freed in dispose()
+      return { group, free: () => {} }                     // the shared parts stay alive for the next flight
     }
     const simple = buildSimplePlane()
     simple.group.traverse((o) => {
@@ -263,17 +266,6 @@ export function createGlobeFlight(globe: GlobeInstance): GlobeFlight {
       active.raf = requestAnimationFrame(frame)            // start animating
     },
     stop: clear,                                           // remove the flight now
-    dispose() {
-      disposed = true                                      // stop a model that is still loading
-      clear()                                              // remove any flight
-      template?.traverse((o) => {
-        const mesh = o as THREE.Mesh
-        if (!mesh.isMesh) return
-        mesh.geometry.dispose()                            // free the model's shapes
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-        mats.forEach((m) => m.dispose())                   // and its materials
-      })
-      template = null
-    }
+    dispose: clear                                         // the shared model stays loaded for the next visit
   }
 }

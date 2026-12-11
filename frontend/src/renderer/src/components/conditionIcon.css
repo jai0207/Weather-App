@@ -1,0 +1,49 @@
+/* The icon sits on the text line like an emoji did. */
+.ci { display: inline-block; vertical-align: -0.125em; flex-shrink: 0; overflow: visible; }
+
+/* The sun's rays turn very slowly around the sun. */
+.ci-spin { transform-origin: center; transform-box: fill-box; animation: ci-spin 28s linear infinite; }
+@keyframes ci-spin { to { transform: rotate(360deg); } }
+
+/* Clouds drift a little from side to side. */
+.ci-drift { animation: ci-drift 6s ease-in-out infinite alternate; }
+@keyframes ci-drift { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+
+/* Rain falls and fades. */
+.ci-drop { animation: ci-drop 1.1s linear infinite; }
+@keyframes ci-drop {
+  0% { transform: translateY(-2px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+
+/* Snow flakes sink and sway. */
+.ci-flake { animation: ci-flake 2.4s ease-in-out infinite; }
+@keyframes ci-flake {
+  0% { transform: translate(0, -3px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(2px, 7px); opacity: 0; }
+}
+
+/* Lightning flickers twice, then waits. */
+.ci-flash { animation: ci-flash 3.2s infinite; }
+@keyframes ci-flash {
+  0%, 60%, 100% { opacity: 0.35; }
+  64% { opacity: 1; }
+  68% { opacity: 0.4; }
+  72% { opacity: 1; }
+}
+
+/* Fog lines slide slowly. */
+.ci-fog { animation: ci-fog 5s ease-in-out infinite alternate; }
+@keyframes ci-fog { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+
+/* Night stars twinkle. */
+.ci-twinkle { animation: ci-twinkle 3s ease-in-out infinite; }
+@keyframes ci-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* A still picture when animated={false}, or when Windows asks for less motion. */
+.ci-still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ci * { animation: none !important; }
+}
