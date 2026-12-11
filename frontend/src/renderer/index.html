@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <title>WeatherWise</title>
     <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-    <!-- img-src: Wikimedia photos + embedded 3D model textures. connect-src: local weather server, Wikipedia, and Three.js ImageBitmapLoader blob URLs. -->
+    <!-- img-src: Wikimedia photos + embedded 3D model textures. connect-src: local weather server, Wikipedia, and Three.js ImageBitmapLoader blob URLs. font-src: the fonts bundled with the app. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.wikimedia.org; connect-src 'self' blob: http://localhost:8000 http://127.0.0.1:8000 https://*.wikipedia.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.wikimedia.org; connect-src 'self' blob: http://localhost:8000 http://127.0.0.1:8000 https://*.wikipedia.org"
     />
   </head>
 

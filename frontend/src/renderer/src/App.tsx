@@ -14,7 +14,7 @@ import Sidebar from './features/shell/Sidebar'         // the screen buttons
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 import PlacesScreen from './features/places/PlacesScreen' // the places screen
-import TripsScreen from './features/trips/TripsScreen' // the trips screen (NEW)
+import TripsScreen from './features/trips/TripsScreen' // the trips screen
 import FocusScreen from './features/focus/FocusScreen' // the focus timer screen
 import SettingsScreen from './features/settings/SettingsScreen' // the settings screen
 
@@ -54,12 +54,6 @@ const chipStyle: React.CSSProperties = {
 const buttonStyle: React.CSSProperties = {
   padding: '6px 14px', borderRadius: 999, border: 'none', cursor: 'pointer',
   background: '#ffffff', color: '#0a1428', fontWeight: 600, fontSize: 13
-}
-
-// First-load screen
-const fullScreenStyle: React.CSSProperties = {
-  height: '100%', display: 'flex', flexDirection: 'column',
-  alignItems: 'center', justifyContent: 'center', gap: 12, background: '#000', color: '#fff'
 }
 
 function App(): React.JSX.Element {
@@ -179,10 +173,10 @@ function App(): React.JSX.Element {
 
   const retry = (): void => setAttempt((n) => n + 1) // re-run the loader
 
-  // First load: no weather yet
+  // First load: no weather yet. A themed gradient with a spinner (see .boot in main.css).
   if (!weather) {
     return (
-      <div style={fullScreenStyle}>
+      <div className="boot">
         {status === 'error' ? (
           <>
             <p style={{ fontSize: 18 }}>Couldn&rsquo;t load the weather</p>
@@ -192,7 +186,10 @@ function App(): React.JSX.Element {
             </button>
           </>
         ) : (
-          <p>Loading weather&hellip;</p>
+          <>
+            <div className="boot-spinner" aria-hidden="true" />
+            <p>Loading weather&hellip;</p>
+          </>
         )}
       </div>
     )

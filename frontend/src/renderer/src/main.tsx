@@ -1,3 +1,5 @@
+import '@fontsource-variable/manrope'                        // the main text font (bundled with the app)
+import '@fontsource-variable/outfit'                         // the font for big headlines and temperatures
 import './assets/main.css'                                   // global styles
 
 import { StrictMode } from 'react'                           // React's checking mode
