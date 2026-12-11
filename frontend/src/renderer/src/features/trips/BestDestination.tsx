@@ -5,7 +5,7 @@ import { useLocations } from '../../state/locations'            // saved cities 
 import { useSettings } from '../../state/settings'              // the chosen units
 import { useTrips } from '../../state/trips'                    // trip destinations
 import { useView } from '../../state/view'                      // switch screens
-import { getTheme } from '../../theme/conditionTheme'           // condition -> icon
+import ConditionIcon from '../../components/ConditionIcon'        // animated SVG weather icons
 import { MOODS, rankPlaces, type Mood } from '../../utils/bestDestination' // the ranking
 import { countryName } from '../../utils/country'               // "JP" -> "Japan"
 import { dayNumber, todayString } from '../../utils/tripInfo'   // date helpers
@@ -126,7 +126,9 @@ function BestDestination(): React.JSX.Element | null {
                 {r.place.country ? `, ${countryName(r.place.country)}` : ''}
               </span>
               <span className="best-day">
-                {weekdayName(r.day.date)} {getTheme(r.day.condition.code, true).icon} {t(r.day.tempMax)}° / {t(r.day.tempMin)}°{tempSymbol(units)}
+                <span>{weekdayName(r.day.date)}</span>
+                <ConditionIcon code={r.day.condition.code} isDay={true} size={18} />
+                <span>{t(r.day.tempMax)}° / {t(r.day.tempMin)}°{tempSymbol(units)}</span>
               </span>
             </div>
             <span className="best-score">{r.score}</span>

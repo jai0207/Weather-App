@@ -4,10 +4,11 @@ import { usePlacePhoto } from '../../hooks/usePlacePhoto' // finds a photo for t
 import { useLocations } from '../../state/locations'     // saved cities + active city + preview city
 import { useSettings } from '../../state/settings'       // the chosen units
 import { useView } from '../../state/view'               // lets the button open the globe
-import { getTheme } from '../../theme/conditionTheme'    // condition -> background gradient + emoji
+import { getTheme } from '../../theme/conditionTheme'    // condition -> background gradient + accent
 import { countryName } from '../../utils/country'        // "IN" -> "India"
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
 import { placeLabel, whole } from '../../utils/weatherView' // display helpers
+import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icons
 import WeatherParticles from '../effects/WeatherParticles' // NEW: rain, snow and mist over the photo
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
 import UpdatedLabel from '../shell/UpdatedLabel'         // "Updated 3 min ago"
@@ -94,7 +95,8 @@ function PlacesScreen({ weather }: PlacesScreenProps): React.JSX.Element {
       <div className="places-info">
         {country && <span className="places-country">{country}</span>}
         <h1 className="places-condition">
-          {theme.icon} {weather.current.headline}
+          <ConditionIcon code={condition.code} isDay={condition.isDay} size={34} />
+          <span>{weather.current.headline}</span>
         </h1>
         <p className="places-summary">{weather.current.summary}</p>
         <UpdatedLabel isStale={weather.meta?.isStale} />

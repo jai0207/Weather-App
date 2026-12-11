@@ -33,7 +33,7 @@
 /* Left panel text. */
 .panel-location { font-size: 13.5px; font-weight: 500; opacity: 0.88; }
 .panel-temp { font-size: 54px; font-weight: 200; line-height: 1; letter-spacing: -0.04em; }
-.panel-headline { font-size: 17px; font-weight: 600; line-height: 1.25; }
+.panel-headline { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; line-height: 1.25; }
 .panel-summary { font-size: 12.5px; line-height: 1.55; opacity: 0.78; }
 .panel-stats {
   display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 12.5px; opacity: 0.9;

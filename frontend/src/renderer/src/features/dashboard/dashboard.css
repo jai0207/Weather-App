@@ -8,6 +8,7 @@
   grid-template-rows: minmax(0, 1fr) auto;   /* top row may shrink, bottom row is as tall as needed */
   gap: 24px 28px;                            /* balanced spacing between areas */
   padding: 46px 36px 28px;                   /* top clearance for the seamless titlebar overlay */
+  transition: background 0.8s ease;
 }
 
 /* Soft atmospheric highlight behind the hero so gradients feel dimensional rather than flat. */
@@ -19,12 +20,13 @@
     radial-gradient(circle at 86% 85%, rgba(0, 10, 30, 0.22), transparent 55%);
 }
 
-/* The glow sits at the back; every other child is lifted above it. */
+/* The glow and weather particles sit at the back; every other child is lifted above them. */
 .dashboard .weather-tint {
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
   transition: box-shadow 0.8s ease, background-color 0.8s ease;
 }
-.dashboard > :not(.weather-tint) { position: relative; z-index: 1; }
+.dashboard > canvas { z-index: 0 !important; opacity: 0.58; }
+.dashboard > :not(.weather-tint):not(canvas) { position: relative; z-index: 1; }
 
 /* Hero text block, vertically centered in the top-left area. */
 .hero {
@@ -68,11 +70,13 @@
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: var(--glass-highlight), var(--shadow-soft);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.22s var(--ease-spring), background 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
 }
 .hour-tile:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.36);
+  transform: translateY(-3px);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: var(--glass-highlight), 0 12px 24px rgba(4, 10, 24, 0.28);
 }
 .hour-tile:first-child {
   background: linear-gradient(155deg, var(--weather-accent-soft, rgba(255, 255, 255, 0.24)), rgba(255, 255, 255, 0.09));
@@ -86,10 +90,14 @@
 /* The "glass" look: frosted gradient + blur + specular top edge + soft depth shadow. */
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(145%);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--glass-highlight), var(--shadow-card);
+  transition: border-color 0.2s ease, box-shadow 0.25s ease;
+}
+.glass:hover {
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 /* Right column: the main card and saved-city cards. */
@@ -99,6 +107,7 @@
 /* The main location card. */
 .main-card { padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
 .card-location { font-size: 15px; font-weight: 500; opacity: 0.92; }
+.card-temp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card-temp { font-size: 62px; font-weight: 200; line-height: 1; letter-spacing: -0.04em; }
 .card-feels { font-size: 13.5px; opacity: 0.82; }
 .card-stats {

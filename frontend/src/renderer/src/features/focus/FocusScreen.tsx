@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react' // React hooks
 import type { WeatherResponse } from '../../api/types' // weather contract type
 import { useFocus } from '../../state/focus' // the timer store
 import { useSettings } from '../../state/settings' // chosen °C / °F unit
-import { getTheme } from '../../theme/conditionTheme' // condition -> emoji + accent
+import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icons
 import { soundNames } from '../../utils/focusAudio' // sounds found in assets/sounds
 import { convertTemp, tempSymbol } from '../../utils/units' // unit formatting
 import { hourLabel, nextHours, whole } from '../../utils/weatherView' // next-hour glance
@@ -54,7 +54,6 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
   const clockStr = clockDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const dayStr = clockDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
 
-  const theme = weather ? getTheme(weather.current.condition.code, weather.current.condition.isDay) : null
   const currentTemp = weather
     ? whole(convertTemp(weather.current.temperature, weather.units.temperature, units))
     : null
@@ -71,9 +70,9 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
             <span className="focus-clock">{clockStr}</span>
             <span className="focus-date">{dayStr}</span>
           </div>
-          {weather && theme && currentTemp !== null && (
+          {weather && currentTemp !== null && (
             <div className="focus-weather-pill">
-              <span>{theme.icon}</span>
+              <ConditionIcon code={weather.current.condition.code} isDay={weather.current.condition.isDay} size={18} />
               <span>
                 {weather.location.name} · {currentTemp}°{tempSymbol(units)} · {weather.current.headline}
               </span>
@@ -187,12 +186,11 @@ function FocusScreen({ weather }: { weather?: WeatherResponse | null }): React.J
         {weather && upcoming.length > 0 && (
           <div className="focus-glance" aria-label="Next 3 hours weather">
             {upcoming.map((h) => {
-              const hTheme = getTheme(h.condition.code, h.condition.isDay)
               const hTemp = whole(convertTemp(h.temperature, weather.units.temperature, units))
               return (
                 <div key={h.time} className="focus-glance-chip">
                   <span className="focus-glance-time">{hourLabel(h.time)}</span>
-                  <span>{hTheme.icon}</span>
+                  <ConditionIcon code={h.condition.code} isDay={h.condition.isDay} size={20} />
                   <span className="focus-glance-temp">
                     {hTemp}°{tempSymbol(units)}
                   </span>

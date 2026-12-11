@@ -3,7 +3,9 @@ import { fetchWeather } from '../../api/weatherApi' // our API client
 import type { WeatherResponse } from '../../api/types' // contract type
 import { useLocations } from '../../state/locations' // the saved cities and the active one
 import { useSettings } from '../../state/settings' // the chosen units
-import { getTheme } from '../../theme/conditionTheme' // condition -> colors and icon
+import { auroraTint } from '../../theme/auroraTint' // weather-reactive aurora colors
+import { getTheme } from '../../theme/conditionTheme' // condition -> gradient + accent
+import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icon
 import { convertTemp, tempSymbol } from '../../utils/units' // unit conversion
 import { hourLabel, nextHours, whole } from '../../utils/weatherView' // rounding + next-hours helpers
 import './widget.css' // styles for the widget
@@ -123,10 +125,11 @@ function MiniWidget(): React.JSX.Element {
   }
 
   const theme = weather ? getTheme(weather.current.condition.code, weather.current.condition.isDay) : null
+  const tint = weather ? auroraTint(weather.current.condition.code, weather.current.condition.isDay) : null
 
-  const rootStyle: React.CSSProperties | undefined = theme
+  const rootStyle: React.CSSProperties | undefined = theme && tint
     ? ({
-        background: theme.background,
+        background: `radial-gradient(circle at 22% 24%, ${tint[0]}, transparent 58%), radial-gradient(circle at 82% 82%, ${tint[1]}, transparent 60%), ${theme.background}`,
         '--widget-accent': theme.accent
       } as React.CSSProperties)
     : undefined
@@ -150,7 +153,9 @@ function MiniWidget(): React.JSX.Element {
     const insight = microInsight(weather, from, units)
     body = (
       <button className="widget-body" onClick={openApp} title="Open WeatherWise">
-        <span className="widget-icon">{theme.icon}</span>
+        <span className="widget-icon">
+          <ConditionIcon code={weather.current.condition.code} isDay={weather.current.condition.isDay} size={40} />
+        </span>
         <span className="widget-temp">{shown}°{tempSymbol(units)}</span>
         <span className="widget-city">{city.name}</span>
         <span className="widget-headline">{weather.current.headline}</span>

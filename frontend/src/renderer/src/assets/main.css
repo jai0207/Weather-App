@@ -49,7 +49,8 @@ button, input, textarea, select { font-family: inherit; }
 
 /* The big display text uses Outfit. Sizes, weights and spacing stay in each screen's own CSS. */
 .hero-title, .card-temp, .panel-temp, .places-bigname, .places-condition,
-.focus-time, .day-temp, .trip-name, .trips-title, .settings-title, .best-title {
+.focus-time, .focus-clock, .day-temp, .trip-name, .trips-title, .settings-title,
+.best-title, .widget-temp, .stat-value, .boot-title {
   font-family: var(--font-display);
 }
 
@@ -68,82 +69,112 @@ a:focus-visible {
 
 /* ---------- Aurora and film grain ----------
    Only on screens that have no 3D globe or photo: Dashboard, Trips, Focus and Settings.
-   Both layers sit above the content, never catch clicks, and use soft blending at low strength.
-   The three aurora colors come from App.tsx (--aurora-1..3) and follow the weather. */
+   Both layers sit above the background, never catch clicks, and give glass surfaces depth. */
 .shell-main:has(.dashboard, .trips, .focus, .settings) { overflow: hidden; }
 
-/* The slowly drifting color field (gradients only, no blur filter, so it stays cheap). */
+/* Luminous slowly-drifting color field powered by the current weather's aurora tint. */
 .shell-main:has(.dashboard, .trips, .focus, .settings)::before {
   content: '';
-  position: absolute; inset: -20%; z-index: 2; pointer-events: none;
+  position: absolute; inset: -18%; z-index: 2; pointer-events: none;
   background:
-    radial-gradient(40% 35% at 25% 30%, var(--aurora-1, rgba(124, 196, 255, 0.4)), transparent 70%),
-    radial-gradient(35% 30% at 75% 25%, var(--aurora-2, rgba(167, 139, 250, 0.32)), transparent 70%),
-    radial-gradient(40% 35% at 60% 80%, var(--aurora-3, rgba(52, 211, 153, 0.24)), transparent 70%);
-  mix-blend-mode: soft-light;
-  opacity: 0.6;
-  animation: aurora-drift 45s ease-in-out infinite alternate;
+    radial-gradient(42% 36% at 22% 28%, var(--aurora-1, rgba(124, 196, 255, 0.45)), transparent 68%),
+    radial-gradient(38% 32% at 78% 22%, var(--aurora-2, rgba(167, 139, 250, 0.38)), transparent 68%),
+    radial-gradient(44% 38% at 58% 82%, var(--aurora-3, rgba(52, 211, 153, 0.28)), transparent 68%);
+  mix-blend-mode: screen;
+  opacity: 0.52;
+  animation: aurora-drift 18s ease-in-out infinite alternate;
   will-change: transform;
 }
 
-/* A very faint noise layer that adds depth. */
+/* Faint film grain layer for tactile depth without hurting frame rate. */
 .shell-main:has(.dashboard, .trips, .focus, .settings)::after {
   content: '';
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  opacity: 0.06;
+  opacity: 0.048;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @keyframes aurora-drift {
   from { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1); }
-  to   { transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08); }
+  to   { transform: translate3d(4%, 3%, 0) rotate(7deg) scale(1.08); }
 }
 
 /* ---------- Motion ----------
-   Cards rise in one after another. "backwards" keeps hover effects working once the animation is over. */
+   Cards and hero blocks rise in smoothly with stagger. */
 @keyframes rise {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
   to   { opacity: 1; transform: none; }
 }
 
-.hour-tile, .main-card, .sun-card, .city-wrap, .trip-card, .best, .trips-form, .settings-card, .focus-card {
-  animation: rise 0.55s var(--ease-out) backwards;
-  animation-delay: calc(var(--rise-i, 0) * 50ms);
+.hero, .bottom, .hour-tile, .main-card, .sun-card, .city-wrap, .trip-card, .best,
+.trips-form, .settings-card, .focus-desk-top, .focus-card, .focus-glance, .places-info, .places-bottom {
+  animation: rise 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--rise-i, 0) * 45ms);
 }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(1) { --rise-i: 0; }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(2) { --rise-i: 1; }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(3) { --rise-i: 2; }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(4) { --rise-i: 3; }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(5) { --rise-i: 4; }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(6) { --rise-i: 5; }
-:is(.hourly-row, .side, .trips-inner) > :nth-child(n + 7) { --rise-i: 6; }
+.hero { --rise-i: 0; }
+.bottom { --rise-i: 4; }
+.focus-desk-top { --rise-i: 0; }
+.focus-card { --rise-i: 1; }
+.focus-glance { --rise-i: 2; }
+.places-bottom { --rise-i: 2; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(1) { --rise-i: 1; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(2) { --rise-i: 2; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(3) { --rise-i: 3; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(4) { --rise-i: 4; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(5) { --rise-i: 5; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(6) { --rise-i: 6; }
+:is(.hourly-row, .side, .trips-inner) > :nth-child(n + 7) { --rise-i: 7; }
 
-/* A small press effect on the main buttons (not on buttons that already use a transform to position themselves). */
-:is(.unit-btn, .focus-btn, .trips-add, .trip-globe, .best-mood, .trip-add-btn, .uncover-btn, .drawer-toggle, .ambient-start) {
-  transition: transform 0.2s var(--ease-spring), background 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+/* Consistent spring press response across buttons (excluding positioned drag buddy). */
+button:not(:disabled):not(.buddy):active {
+  transform: scale(0.965);
 }
-:is(.unit-btn, .focus-btn, .trips-add, .trip-globe, .best-mood, .trip-add-btn):active:not(:disabled) {
-  transform: scale(0.96);
+
+:is(.unit-btn, .focus-btn, .trips-add, .trip-globe, .best-mood, .trip-add-btn, .uncover-btn, .drawer-toggle, .ambient-start, .day) {
+  transition: transform 0.2s var(--ease-spring), background 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, opacity 0.18s ease;
 }
 
 /* ---------- First-load screen ---------- */
 .boot {
-  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: linear-gradient(160deg, #0b1633 0%, #1d3b63 55%, #2b7fd6 100%);
-  color: #fff;
+  position: relative;
+  height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background:
+    radial-gradient(circle at 24% 20%, rgba(124, 196, 255, 0.26), transparent 48%),
+    radial-gradient(circle at 78% 82%, rgba(167, 139, 250, 0.22), transparent 52%),
+    linear-gradient(160deg, #071026 0%, #10244a 55%, #193864 100%);
+  color: #f7faff;
+  -webkit-app-region: drag;
 }
+.boot-card {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 32px 42px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: var(--glass-highlight), var(--shadow-elevated);
+  text-align: center;
+  -webkit-app-region: no-drag;
+}
+.boot-title { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; }
+.boot-sub { font-size: 13.5px; opacity: 0.78; }
 .boot-spinner {
-  width: 38px; height: 38px; border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.22); border-top-color: #fff;
-  animation: boot-spin 0.9s linear infinite;
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--accent-sky);
+  border-right-color: #c4b5fd;
+  animation: boot-spin 0.85s linear infinite;
 }
 @keyframes boot-spin { to { transform: rotate(360deg); } }
 
 /* People who turned animations off in Windows get a still, calm app. */
 @media (prefers-reduced-motion: reduce) {
   .shell-main::before { animation: none; }
-  .hour-tile, .main-card, .sun-card, .city-wrap, .trip-card, .best, .trips-form, .settings-card, .focus-card { animation: none; }
+  .hero, .bottom, .hour-tile, .main-card, .sun-card, .city-wrap, .trip-card, .best,
+  .trips-form, .settings-card, .focus-desk-top, .focus-card, .focus-glance, .places-info, .places-bottom {
+    animation: none;
+  }
   .boot-spinner { animation-duration: 3s; }
-  :is(.unit-btn, .focus-btn, .trips-add, .trip-globe, .best-mood, .trip-add-btn):active:not(:disabled) { transform: none; }
+  button:not(:disabled):not(.buddy):active { transform: none; }
 }

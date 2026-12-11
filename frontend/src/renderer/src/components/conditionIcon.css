@@ -1,49 +1,139 @@
-/* The icon sits on the text line like an emoji did. */
-.ci { display: inline-block; vertical-align: -0.125em; flex-shrink: 0; overflow: visible; }
-
-/* The sun's rays turn very slowly around the sun. */
-.ci-spin { transform-origin: center; transform-box: fill-box; animation: ci-spin 28s linear infinite; }
-@keyframes ci-spin { to { transform: rotate(360deg); } }
-
-/* Clouds drift a little from side to side. */
-.ci-drift { animation: ci-drift 6s ease-in-out infinite alternate; }
-@keyframes ci-drift { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
-
-/* Rain falls and fades. */
-.ci-drop { animation: ci-drop 1.1s linear infinite; }
-@keyframes ci-drop {
-  0% { transform: translateY(-2px); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translateY(8px); opacity: 0; }
+.cond-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  overflow: visible;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.25));
 }
 
-/* Snow flakes sink and sway. */
-.ci-flake { animation: ci-flake 2.4s ease-in-out infinite; }
-@keyframes ci-flake {
-  0% { transform: translate(0, -3px); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translate(2px, 7px); opacity: 0; }
+.ci-rays {
+  transform-origin: 24px 24px;
+  animation: ci-spin 18s linear infinite;
 }
 
-/* Lightning flickers twice, then waits. */
-.ci-flash { animation: ci-flash 3.2s infinite; }
+.ci-sun-core {
+  transform-origin: 24px 24px;
+  animation: ci-pulse 4.5s ease-in-out infinite;
+}
+
+.ci-sun-peek {
+  transform-origin: 18px 17.5px;
+  animation: ci-pulse 5s ease-in-out infinite;
+}
+
+.ci-moon {
+  transform-origin: 24px 24px;
+  animation: ci-float 5.5s ease-in-out infinite;
+}
+
+.ci-star {
+  animation: ci-twinkle 2.8s ease-in-out infinite;
+}
+.ci-star-2 {
+  animation-delay: 1.2s;
+}
+
+.ci-cloud {
+  animation: ci-float 4.6s ease-in-out infinite;
+}
+.ci-cloud-back {
+  animation: ci-float-alt 5.8s ease-in-out infinite;
+}
+
+.ci-drop {
+  animation: ci-rain 1.15s linear infinite;
+}
+.ci-drop-2 {
+  animation-delay: 0.35s;
+}
+.ci-drop-3 {
+  animation-delay: 0.72s;
+}
+
+.ci-bolt {
+  animation: ci-flash 2.6s ease-in-out infinite;
+}
+
+.ci-flake {
+  animation: ci-snow 2.6s ease-in-out infinite;
+}
+.ci-flake-2 {
+  animation-delay: 0.8s;
+}
+.ci-flake-3 {
+  animation-delay: 1.5s;
+}
+
+.ci-mist {
+  animation: ci-mist 4.2s ease-in-out infinite;
+}
+.ci-mist-2 {
+  animation-delay: 1.1s;
+}
+.ci-mist-3 {
+  animation-delay: 2.2s;
+}
+
+@keyframes ci-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ci-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes ci-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.8px); }
+}
+
+@keyframes ci-float-alt {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(2px); }
+}
+
+@keyframes ci-twinkle {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+@keyframes ci-rain {
+  0% { opacity: 0; transform: translate(1.5px, -3px); }
+  25% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-2px, 5px); }
+}
+
 @keyframes ci-flash {
-  0%, 60%, 100% { opacity: 0.35; }
-  64% { opacity: 1; }
-  68% { opacity: 0.4; }
-  72% { opacity: 1; }
+  0%, 72%, 100% { opacity: 0.95; filter: drop-shadow(0 0 2px rgba(253, 224, 71, 0.4)); }
+  78% { opacity: 0.35; }
+  84% { opacity: 1; filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.95)); }
 }
 
-/* Fog lines slide slowly. */
-.ci-fog { animation: ci-fog 5s ease-in-out infinite alternate; }
-@keyframes ci-fog { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@keyframes ci-snow {
+  0% { opacity: 0; transform: translate(0, -3px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(1.8px, 6px); }
+}
 
-/* Night stars twinkle. */
-.ci-twinkle { animation: ci-twinkle 3s ease-in-out infinite; }
-@keyframes ci-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@keyframes ci-mist {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(2.5px); }
+}
 
-/* A still picture when animated={false}, or when Windows asks for less motion. */
-.ci-still * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .ci * { animation: none !important; }
+  .ci-rays,
+  .ci-sun-core,
+  .ci-sun-peek,
+  .ci-moon,
+  .ci-star,
+  .ci-cloud,
+  .ci-cloud-back,
+  .ci-drop,
+  .ci-bolt,
+  .ci-flake,
+  .ci-mist {
+    animation: none !important;
+  }
 }

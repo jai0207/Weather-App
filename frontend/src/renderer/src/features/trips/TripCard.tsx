@@ -6,7 +6,7 @@ import { useLocations } from '../../state/locations'           // saved cities (
 import { useSettings } from '../../state/settings'             // the chosen units
 import { useTrips, type Trip } from '../../state/trips'        // trips store
 import { useView } from '../../state/view'                     // switch screens
-import { getTheme } from '../../theme/conditionTheme'          // condition -> icon
+import ConditionIcon from '../../components/ConditionIcon'        // animated SVG weather icons
 import { countryName } from '../../utils/country'              // "JP" -> "Japan"
 import { forecastDaysFor, packList, statusText, todayString, tripStatus } from '../../utils/tripInfo' // trip maths
 import { convertTemp, tempSymbol } from '../../utils/units'    // unit conversion
@@ -115,7 +115,9 @@ function TripCard({ trip }: { trip: Trip }): React.JSX.Element {
           {days.map((d) => (
             <div key={d.date} className="trip-day">
               <span className="trip-day-name">{shortDay(d.date)}</span>
-              <span className="trip-day-icon">{getTheme(d.condition.code, true).icon}</span>
+              <span className="trip-day-icon">
+                <ConditionIcon code={d.condition.code} isDay={true} size={22} />
+              </span>
               <span className="trip-day-temp">
                 {t(d.tempMax)}° / {t(d.tempMin)}°
               </span>

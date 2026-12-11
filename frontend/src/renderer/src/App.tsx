@@ -174,24 +174,27 @@ function App(): React.JSX.Element {
 
   const retry = (): void => setAttempt((n) => n + 1) // re-run the loader
 
-  // First load: no weather yet. A themed gradient with a spinner (see .boot in main.css).
+  // First load: no weather yet. Frosted atmospheric splash card with glowing spinner.
   if (!weather) {
     return (
       <div className="boot">
-        {status === 'error' ? (
-          <>
-            <p style={{ fontSize: 18 }}>Couldn&rsquo;t load the weather</p>
-            <p style={{ fontSize: 13, opacity: 0.7 }}>{errorText}</p>
-            <button onClick={retry} style={buttonStyle}>
-              Try again
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="boot-spinner" aria-hidden="true" />
-            <p>Loading weather&hellip;</p>
-          </>
-        )}
+        <div className="boot-card">
+          {status === 'error' ? (
+            <>
+              <p className="boot-title">Couldn&rsquo;t load the weather</p>
+              <p className="boot-sub">{errorText}</p>
+              <button onClick={retry} style={buttonStyle}>
+                Try again
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="boot-spinner" aria-hidden="true" />
+              <div className="boot-title">WeatherWise</div>
+              <p className="boot-sub">Reading the live atmosphere{placeName ? ` for ${placeName}` : ''}&hellip;</p>
+            </>
+          )}
+        </div>
       </div>
     )
   }

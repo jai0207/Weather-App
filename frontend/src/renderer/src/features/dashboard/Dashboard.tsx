@@ -1,11 +1,13 @@
 import type { WeatherResponse } from '../../api/types'   // the contract type
 import { useSettings } from '../../state/settings'       // the chosen units + the saved display name
 import { useWeatherUi } from '../../state/weatherUi'     // selected day + action
-import { getTheme } from '../../theme/conditionTheme'    // condition -> background + icon
+import { getTheme } from '../../theme/conditionTheme'    // condition -> background + accent
 import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Friday"
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
+import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icons
 import CityList from '../cities/CityList'                // the saved-city cards
+import WeatherParticles from '../effects/WeatherParticles' // subtle falling rain, snow or mist
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
 import UpdatedLabel from '../shell/UpdatedLabel'         // "Updated 3 min ago"
 import SunMoonCard from './SunMoonCard'                  // NEW: sunrise, sunset and moon phase
@@ -41,11 +43,12 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
 
   return (
     <div className="dashboard" style={dashboardStyle}>
-      {/* The weather glow around the edges. It sits behind the content (see the CSS). */}
+      {/* Live atmospheric tint and weather particles behind the cards. */}
       <WeatherTint code={condition.code} isDay={condition.isDay} />
+      <WeatherParticles code={condition.code} />
 
-      {/* LEFT: the big headline, the summary and the next hours. */}
-      <section className="hero">
+      {/* LEFT: the big headline, the summary and the next hours (animates on day/city change). */}
+      <section key={`${weather.location.name}-${selectedDayIndex}`} className="hero">
         <span className="hero-tag">{name ? `Welcome, ${name}` : 'Weather Forecast'}</span>
         <h1 className="hero-title">{isToday ? weather.current.headline : day.headline}</h1>
         <p className="hero-summary">{isToday ? weather.current.summary : day.summary}</p>
@@ -57,7 +60,9 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
             {hours.map((h, i) => (
               <div key={h.time} className="hour-tile">
                 <span className="hour-tile-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
-                <span className="hour-tile-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
+                <span className="hour-tile-icon">
+                  <ConditionIcon code={h.condition.code} isDay={h.condition.isDay} size={24} />
+                </span>
                 <span className="hour-tile-temp">{t(h.temperature)}°</span>
                 <span className="hour-tile-rain">💧 {whole(h.precipProbability)}%</span>
               </div>
@@ -70,8 +75,11 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
       <div className="side">
         <aside className="main-card glass">
           <div className="card-location">📍 {placeLabel(weather.location)}</div>
-          <div className="card-temp">
-            {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
+          <div className="card-temp-row">
+            <div className="card-temp">
+              {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
+            </div>
+            <ConditionIcon code={condition.code} isDay={condition.isDay} size={46} />
           </div>
           {isToday && <div className="card-feels">Feels like {t(weather.current.feelsLike)}°</div>}
           <div className="card-stats">
@@ -107,7 +115,9 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
               onClick={() => selectDay(index)}
             >
               <span className="day-temp">{t(d.tempMax)}°</span>
-              <span className="day-icon">{getTheme(d.condition.code, true).icon}</span>
+              <span className="day-icon">
+                <ConditionIcon code={d.condition.code} isDay={true} size={24} />
+              </span>
               <span className="day-name">{weekdayName(d.date)}</span>
             </button>
           ))}

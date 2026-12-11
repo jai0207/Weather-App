@@ -11,7 +11,7 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   color: #f7faff;
-  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-sans, 'Manrope Variable', 'Segoe UI', system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
   background:
     radial-gradient(circle at 85% 20%, rgba(124, 196, 255, 0.2), transparent 55%),

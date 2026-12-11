@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'                    // React hooks
 import { fetchWeather } from '../../api/weatherApi'            // our API client
 import type { WeatherResponse } from '../../api/types'         // contract type
 import { useSettings } from '../../state/settings'             // the chosen units
-import { getTheme } from '../../theme/conditionTheme'          // condition -> icon
+import ConditionIcon from '../../components/ConditionIcon'        // animated SVG weather icons
 import { callStatus, formatDiff, hourIn, timeDifference } from '../../utils/hereVsThere' // comparison maths
 import { clockTime } from '../../utils/sunMoon'                // "5:42 PM" in a zone
 import { convertTemp, tempSymbol } from '../../utils/units'    // unit conversion
@@ -84,7 +84,8 @@ function HereVsThere({ home, dest }: HereVsThereProps): React.JSX.Element {
         <div className="vs-col">
           <span className="vs-where">{home.name}</span>
           <span className="vs-temp">
-            {getTheme(data.home.current.condition.code, data.home.current.condition.isDay).icon} {homeTemp}°{tempSymbol(units)}
+            <ConditionIcon code={data.home.current.condition.code} isDay={data.home.current.condition.isDay} size={24} />
+            <span>{homeTemp}°{tempSymbol(units)}</span>
           </span>
           <span className="vs-time">{clockTime(now, homeZone)}</span>
         </div>
@@ -92,7 +93,8 @@ function HereVsThere({ home, dest }: HereVsThereProps): React.JSX.Element {
         <div className="vs-col">
           <span className="vs-where">{dest.name}</span>
           <span className="vs-temp">
-            {getTheme(data.dest.current.condition.code, data.dest.current.condition.isDay).icon} {destTemp}°{tempSymbol(units)}
+            <ConditionIcon code={data.dest.current.condition.code} isDay={data.dest.current.condition.isDay} size={24} />
+            <span>{destTemp}°{tempSymbol(units)}</span>
           </span>
           <span className="vs-time">{clockTime(destMoment, homeZone)}</span>
         </div>

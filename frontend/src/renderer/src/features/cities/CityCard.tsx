@@ -1,9 +1,10 @@
 import type { SavedCity } from '../../state/locations'   // one saved city
 import { useSettings } from '../../state/settings'       // the chosen units
-import { getTheme } from '../../theme/conditionTheme'    // condition -> gradient + emoji
+import { getTheme } from '../../theme/conditionTheme'    // condition -> gradient
 import { countryName } from '../../utils/country'        // "IN" -> "India"
 import { convertTemp } from '../../utils/units'          // °C <-> °F
 import { whole } from '../../utils/weatherView'          // rounding helper
+import ConditionIcon from '../../components/ConditionIcon' // animated SVG icon
 import type { CityCardData } from './useCitySummaries'   // the numbers for the card
 
 // What the parent must give this card.
@@ -52,7 +53,10 @@ function CityCard({ city, data, loading, isActive, canRemove, onSelect, onRemove
         </div>
         {data && theme && (
           <div className="city-temp">
-            {t(data.temperature)}° <span className="city-icon">{theme.icon}</span>
+            {t(data.temperature)}°{' '}
+            <span className="city-icon">
+              <ConditionIcon code={data.condition.code} isDay={data.condition.isDay} size={24} />
+            </span>
           </div>
         )}
       </button>

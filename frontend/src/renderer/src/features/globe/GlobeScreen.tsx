@@ -3,10 +3,10 @@ import { useAmbient } from '../../state/ambient'         // is ambient mode open
 import { useFlight } from '../../state/flight'           // NEW: the last flight, for the replay button
 import { useSettings } from '../../state/settings'       // chosen units
 import { useWeatherUi } from '../../state/weatherUi'     // selected day
-import { getTheme } from '../../theme/conditionTheme'    // condition -> icon
 import { weekdayName } from '../../utils/format'         // date -> weekday
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
+import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icons
 import AlertsBell from './AlertsBell'                    // alerts bell
 import AmbientMode from './AmbientMode'                  // calm sound and cinema mode
 import AntipodeButton from './AntipodeButton'            // other side of the Earth
@@ -30,7 +30,6 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
   const day = weather.daily[selectedDayIndex]            // picked day's data
   const isToday = selectedDayIndex === 0                 // today uses live data
   const condition = isToday ? weather.current.condition : day.condition
-  const icon = getTheme(condition.code, condition.isDay).icon // emoji
   const hours = nextHours(weather)                       // coming hours
 
   const from = weather.units.temperature                 // backend's unit
@@ -57,7 +56,8 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
                 {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
               </div>
               <div className="panel-headline">
-                {icon} {isToday ? weather.current.headline : day.headline}
+                <ConditionIcon code={condition.code} isDay={condition.isDay} size={24} />
+                <span>{isToday ? weather.current.headline : day.headline}</span>
               </div>
               <p className="panel-summary">{isToday ? weather.current.summary : day.summary}</p>
 
@@ -77,7 +77,9 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
                 {hours.map((h, i) => (
                   <div key={h.time} className="hour-row">
                     <span className="hour-time">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
-                    <span className="hour-icon">{getTheme(h.condition.code, h.condition.isDay).icon}</span>
+                    <span className="hour-icon">
+                      <ConditionIcon code={h.condition.code} isDay={h.condition.isDay} size={20} />
+                    </span>
                     <span className="hour-temp">{t(h.temperature)}°</span>
                     <span className="hour-rain">💧 {whole(h.precipProbability)}%</span>
                   </div>
@@ -115,7 +117,9 @@ function GlobeScreen({ weather }: GlobeScreenProps): React.JSX.Element {
                 onClick={() => selectDay(index)}
               >
                 <span className="forecast-day">{weekdayName(d.date)}</span>
-                <span className="forecast-icon">{getTheme(d.condition.code, true).icon}</span>
+                <span className="forecast-icon">
+                  <ConditionIcon code={d.condition.code} isDay={true} size={20} />
+                </span>
                 <span className="forecast-temps">{t(d.tempMax)}° / {t(d.tempMin)}°</span>
               </button>
             ))}
