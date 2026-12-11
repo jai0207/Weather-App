@@ -5,17 +5,17 @@ import type { GlobeInstance } from 'globe.gl' // type of the globe object
 // Import the weather code type used by the whole app
 import type { ConditionCode } from '../../api/types' // clear, rain, snow, ...
 
-// Size of the cloud texture in pixels
-const CLOUD_W = 512 // texture width
-const CLOUD_H = 256 // texture height
+// Size of the cloud texture in pixels (higher resolution for crisp, wispy bands)
+const CLOUD_W = 1024 // texture width
+const CLOUD_H = 512 // texture height
 // Cloud sphere sits slightly above the globe surface
-const CLOUD_RADIUS_FACTOR = 1.015 // 1.5% above the surface
+const CLOUD_RADIUS_FACTOR = 1.012 // 1.2% above the surface
 // Cloud spin in radians per frame at 60 fps
-const CLOUD_SPIN = 0.00035 // slow rotation
+const CLOUD_SPIN = 0.00028 // slow gentle rotation
 // Hard cap on particles
 const MAX_PARTICLES = 160 // never more than this
-// Normal cloud opacity
-const CLOUD_OPACITY = 0.85 // slightly see through
+// Subtle translucent cloud opacity so continents & oceans shine through clearly
+const CLOUD_OPACITY = 0.34
 // Rain leans this much sideways for every unit it falls (the wind)
 const RAIN_WIND = 0.25 // slant of the rain streaks
 // Length of one rain streak in scene units (at globe radius 100)
@@ -108,13 +108,13 @@ export function buildCloudPixels(width = CLOUD_W, height = CLOUD_H): Uint8Clampe
   for (let py = 0; py < height; py++) {
     for (let px = 0; px < width; px++) {
       const n = fbm(px / width, py / height) // noise 0..1
-      const t = Math.min(1, Math.max(0, (n - 0.5) / 0.22)) // soft threshold ramp
-      const density = t * t * (3 - 2 * t) // smoothstep to cloud density
+      const t = Math.min(1, Math.max(0, (n - 0.57) / 0.23)) // keep wide clear sky gaps
+      const density = t * t * (3 - 2 * t) // smoothstep to wispy cloud density
       const i = (py * width + px) * 4 // byte index of this pixel
       data[i] = 255 // red
       data[i + 1] = 255 // green
       data[i + 2] = 255 // blue
-      data[i + 3] = Math.round(density * 215) // alpha = cloud thickness
+      data[i + 3] = Math.round(density * 165) // alpha = light wisps, not an opaque blanket
     }
   }
   return data // finished pixels
@@ -139,6 +139,7 @@ export interface WeatherEffects {
   setWeather: (code: ConditionCode | null) => void // change the weather shown
   setPlace: (place: { lat: number; lng: number } | null) => void // move the particle patch
   setEnabled: (enabled: boolean) => void // show or hide everything
+  setCloudsVisible: (visible: boolean) => void // toggle just the cloud layer
   dispose: () => void // free everything
 }
 
@@ -215,6 +216,7 @@ export function createGlobeWeatherEffects(globe: GlobeInstance): WeatherEffects 
   let kind: EffectKind = 'none' // current effect kind
   let place: { lat: number; lng: number } | null = null // current place
   let enabled = true // master switch
+  let cloudsVisible = true // independent cloud toggle
   const baseColor = new THREE.Color(0xffffff) // particle colour for this kind
   const white = new THREE.Color(0xffffff) // flash colour
   let flash = 0 // lightning strength 0..1
@@ -231,7 +233,7 @@ export function createGlobeWeatherEffects(globe: GlobeInstance): WeatherEffects 
 
   // Show or hide the clouds and the patch
   function updateVisibility(): void {
-    cloudMesh.visible = enabled // clouds follow the master switch
+    cloudMesh.visible = enabled && cloudsVisible // clouds follow master + user cloud toggle
     points.visible = kind === 'snow' || kind === 'mist' // dots for snow and mist
     lines.visible = kind === 'rain' || kind === 'storm' // streaks for rain and storm
     group.visible = enabled && kind !== 'none' && place !== null // patch needs weather and a place
@@ -408,6 +410,11 @@ export function createGlobeWeatherEffects(globe: GlobeInstance): WeatherEffects 
       updateVisibility() // show or hide
       if (enabled) start() // resume the loop
       else stop() // pause the loop
+    },
+    // Toggle the cloud sphere without hiding rain/snow particles
+    setCloudsVisible(next) {
+      cloudsVisible = next
+      updateVisibility()
     },
     // Free everything
     dispose() {

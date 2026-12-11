@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react' // React hooks
+import * as THREE from 'three'
 import Globe, { type GlobeInstance } from 'globe.gl'       // the 3D globe library + its type
 import { useAmbient } from '../../state/ambient'           // is ambient mode open? is the tour running?
 import { useFlight } from '../../state/flight'             // NEW: the plane flight to play
@@ -94,7 +95,7 @@ interface Pulse {
 }
 
 // Camera altitude below this number counts as "zoomed in".
-const NEAR_ALTITUDE = 0.45
+const NEAR_ALTITUDE = 0.65
 
 // How long the ripple plays after a city is chosen (milliseconds), then it stops completely.
 const PULSE_MS = 2400
@@ -105,10 +106,11 @@ const TOUR_MS = 12_000
 // What GlobeScreen hands to the globe.
 interface EarthGlobeProps {
   weatherCode: ConditionCode // the weather of the shown city; decides rain, snow or mist over it
-  showEffects?: boolean      // false hides the clouds and particles (for a future setting); default true
+  showEffects?: boolean      // false hides clouds + particles
+  showClouds?: boolean       // false hides just the drifting cloud sphere
 }
 
-function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React.JSX.Element {
+function EarthGlobe({ weatherCode, showEffects = true, showClouds = true }: EarthGlobeProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)         // the <div> that holds the 3D canvas
   const globeRef = useRef<GlobeInstance | null>(null)       // the globe object, shared between effects
   const effectsRef = useRef<WeatherEffects | null>(null)    // the clouds + weather particles
@@ -159,9 +161,9 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
       .globeImageUrl(dayTexture)        // satellite photo on the sphere
       .bumpImageUrl(bumpTexture)        // terrain relief
       .backgroundImageUrl(skyTexture)   // stars
-      .showAtmosphere(true)             // blue glow around the edge
-      .atmosphereColor('#6fb1ff')       // glow color
-      .atmosphereAltitude(0.18)         // glow thickness
+      .showAtmosphere(true)             // crisp atmospheric limb glow
+      .atmosphereColor('#58b4ff')       // rich sky-blue horizon halo
+      .atmosphereAltitude(0.15)         // clean, tight atmosphere rim
       .width(container.clientWidth)     // match the container size
       .height(container.clientHeight)
       // Dots for cities, drawn as one single object so it stays smooth.
@@ -200,6 +202,12 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
 
     // Cap the render resolution: very sharp screens would otherwise draw 4x the pixels for little gain.
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+
+    // Refine globe shading: crisp mountain relief and gentle ocean specular sheen.
+    const mat = globe.globeMaterial() as THREE.MeshPhongMaterial
+    mat.bumpScale = 2.6
+    mat.specular = new THREE.Color('#244266')
+    mat.shininess = 16
 
     globeRef.current = globe            // remember it for the other effects
     effectsRef.current = createGlobeWeatherEffects(globe) // add the drifting clouds and the weather patch
@@ -258,6 +266,10 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     effectsRef.current?.setEnabled(showEffects && !ambient)
   }, [showEffects, ambient])
 
+  useEffect(() => {
+    effectsRef.current?.setCloudsVisible(showClouds)
+  }, [showClouds])
+
   // The night shadow is shown only in ambient mode.
   useEffect(() => {
     dayNightRef.current?.setEnabled(ambient)
@@ -306,7 +318,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
       if (wasAmbientRef.current) {                                 // only when ambient mode has just closed
         controls.autoRotate = false                                // a city is shown, so stop spinning
         const place = placeRef.current
-        if (place) globe.pointOfView({ lat: place.lat, lng: place.lng, altitude: 0.7 }, 1200) // fly back to it
+        if (place) globe.pointOfView({ lat: place.lat, lng: place.lng, altitude: 1.38 }, 1200) // fly back to planetary framing
       }
     }
     wasAmbientRef.current = ambient
@@ -382,7 +394,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     const active = savedCities.find((c) => c.id === activeCityId)
     if (!globe || !active) return
     globe.controls().autoRotate = false                                 // stop spinning once a city is chosen
-    globe.pointOfView({ lat: active.lat, lng: active.lon, altitude: 0.7 }, 1200) // 1.2 s smooth move
+    globe.pointOfView({ lat: active.lat, lng: active.lon, altitude: 1.38 }, 1200) // clean planetary framing
     setPulse({ lat: active.lat, lng: active.lon })                      // play the ripple once
   }, [activeCityId]) // only when the selection changes. savedCities is read but is not a trigger, on purpose
 
@@ -391,7 +403,7 @@ function EarthGlobe({ weatherCode, showEffects = true }: EarthGlobeProps): React
     const globe = globeRef.current
     if (!globe || !previewCity) return
     globe.controls().autoRotate = false
-    globe.pointOfView({ lat: previewCity.lat, lng: previewCity.lon, altitude: 0.5 }, 1000)
+    globe.pointOfView({ lat: previewCity.lat, lng: previewCity.lon, altitude: 1.05 }, 1000)
     setPulse({ lat: previewCity.lat, lng: previewCity.lon })            // play the ripple once
   }, [previewCity])
 

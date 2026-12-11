@@ -8,70 +8,199 @@
 .globe-overlay { position: absolute; inset: 0; pointer-events: none; }
 
 /* ...except on the panels themselves, which stay clickable. */
-.panel { pointer-events: auto; width: 272px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.panel {
+  pointer-events: auto;
+  width: 244px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-/* Dark panel: rich obsidian gradient with specular top edge and NO backdrop-filter (keeps globe 60fps). */
+/* Slim translucent dark card with NO backdrop-filter (keeps WebGL globe silky 60fps). */
 .glass-dark {
-  background: var(--dark-panel-bg);
-  border: 1px solid var(--dark-panel-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--dark-panel-highlight), var(--shadow-elevated);
+  background: linear-gradient(165deg, rgba(10, 18, 36, 0.82), rgba(6, 12, 24, 0.88));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 44px rgba(2, 6, 18, 0.45);
 }
 
-/* TOP LEFT column: the current panel and the hourly list, stacked. */
-.col-left { position: absolute; left: 24px; top: 44px; display: flex; flex-direction: column; gap: 12px; }
+/* TOP LEFT compact HUD card */
+.col-left { position: absolute; left: 24px; top: 42px; display: flex; flex-direction: column; gap: 10px; }
 
-/* TOP CENTER: the search bar. Its width shrinks on narrow windows so it never touches the side panels. */
+/* TOP CENTER unified command bar: Search + compact tool pills */
+.globe-top-bar {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 20;
+}
 .search-wrap {
-  position: absolute; top: 42px; left: 50%; transform: translateX(-50%);
-  width: clamp(250px, 36vw, 430px); pointer-events: auto; z-index: 20;
+  width: clamp(250px, 32vw, 390px);
+  pointer-events: auto;
+}
+.globe-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+.globe-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(9, 17, 34, 0.78);
+  color: rgba(245, 250, 255, 0.86);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(2, 6, 18, 0.38);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
+}
+.globe-pill:hover {
+  background: rgba(16, 28, 56, 0.92);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #fff;
+}
+.globe-pill.active {
+  background: rgba(124, 196, 255, 0.2);
+  border-color: rgba(124, 196, 255, 0.55);
+  color: #fff;
 }
 
-/* BOTTOM RIGHT: the 7-day forecast. */
-.panel-right { position: absolute; right: 24px; bottom: 24px; }
+.antipode-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+.antipode-note {
+  position: absolute;
+  top: calc(100% + 6px);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: rgba(245, 250, 255, 0.9);
+  background: rgba(9, 17, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
 
-/* Left panel text. */
-.panel-location { font-size: 13.5px; font-weight: 500; opacity: 0.88; }
-.panel-temp { font-size: 54px; font-weight: 200; line-height: 1; letter-spacing: -0.04em; }
-.panel-headline { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; line-height: 1.25; }
-.panel-summary { font-size: 12.5px; line-height: 1.55; opacity: 0.78; }
+/* Compact left HUD card internals */
+.panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-location {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.panel-expand {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(245, 250, 255, 0.82);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.panel-expand:hover, .panel-expand.active {
+  background: rgba(124, 196, 255, 0.2);
+  border-color: rgba(124, 196, 255, 0.5);
+  color: #fff;
+}
+
+.panel-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.panel-temp { font-size: 42px; font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
+.panel-headline { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; opacity: 0.9; }
 .panel-stats {
-  display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 12.5px; opacity: 0.9;
-  padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 11.5px; opacity: 0.84;
+  padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 .panel-alert {
-  background: rgba(255, 190, 60, 0.18);
-  border: 1px solid rgba(255, 204, 92, 0.36);
+  background: rgba(255, 190, 60, 0.16);
+  border: 1px solid rgba(255, 204, 92, 0.34);
   border-left: 3px solid #ffd166;
-  border-radius: 12px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4;
+  border-radius: 10px; padding: 7px 9px; font-size: 11.5px; line-height: 1.4;
 }
 
-/* The hourly list: one row per hour, in four aligned columns. */
-.hourly { gap: 7px; padding: 14px 18px; }
-.hour-row { display: grid; grid-template-columns: 44px 24px 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
-.hour-time { opacity: 0.72; font-size: 12.5px; }
+/* Expandable forecast drawer inside the compact card */
+.panel-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.panel-tab {
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(245, 250, 255, 0.72);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.panel-tab.active {
+  background: rgba(124, 196, 255, 0.22);
+  border-color: rgba(124, 196, 255, 0.5);
+  color: #fff;
+}
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 215px;
+  overflow-y: auto;
+}
+
+/* Compact hourly and daily rows inside the expandable drawer */
+.hour-row { display: grid; grid-template-columns: 42px 22px 1fr auto; align-items: center; gap: 6px; font-size: 12.5px; }
+.hour-time { opacity: 0.72; font-size: 12px; }
 .hour-temp { font-weight: 600; }
-.hour-rain { font-size: 12px; opacity: 0.75; }
+.hour-rain { font-size: 11.5px; opacity: 0.75; }
 
-/* 7-day forecast rows. */
-.panel-title {
-  font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  opacity: 0.65; margin-bottom: 4px;
-}
 .forecast-row {
-  display: grid; grid-template-columns: 1fr 28px auto; align-items: center; gap: 8px;
-  padding: 8px 10px; border: 1px solid transparent; border-radius: 12px;
-  background: transparent; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: 1fr 22px auto; align-items: center; gap: 8px;
+  padding: 6px 8px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 .forecast-row:hover { background: rgba(255, 255, 255, 0.09); }
 .forecast-row.active {
   background: linear-gradient(135deg, rgba(124, 196, 255, 0.22), rgba(255, 255, 255, 0.1));
   border-color: rgba(145, 210, 255, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   font-weight: 600;
 }
-.forecast-temps { min-width: 76px; text-align: right; opacity: 0.92; } /* same width on every row, so the icons line up */
+.forecast-temps { min-width: 68px; text-align: right; opacity: 0.92; }
 
 /* ---------- search bar ---------- */
 .search { position: relative; }

@@ -55,16 +55,17 @@ function AntipodeButton(): React.JSX.Element | null {
   }
 
   return (
-    <div style={{ position: 'absolute', top: 80, left: '50%', transform: 'translateX(-50%)', zIndex: 15, pointerEvents: 'auto', textAlign: 'center' }}>
+    <div className="antipode-wrap">
       <button
+        className={flipped ? 'globe-pill active' : 'globe-pill'}
         onClick={handleClick}
-        style={{ padding: '8px 16px', borderRadius: 999, cursor: 'pointer', color: '#fff', background: 'rgba(10, 20, 40, 0.88)', border: '1px solid rgba(255, 255, 255, 0.25)' }}
+        title={flipped ? 'Fly back to starting city' : 'Dig to the opposite side of Earth'}
       >
-        {flipped ? '↩ Back home' : '🕳️ Dig to the other side'}
+        {flipped ? '↩ Back home' : '🕳️ Opposite'}
       </button>
       {flipped && (
-        <div style={{ marginTop: 6, padding: '4px 10px', borderRadius: 10, fontSize: 12, color: '#fff', background: 'rgba(10, 20, 40, 0.88)' }}>
-          Nearest city to the opposite of {dig.from}: {Math.round(dig.km)} km away
+        <div className="antipode-note">
+          Opposite of {dig.from}: {Math.round(dig.km)} km away
         </div>
       )}
     </div>
