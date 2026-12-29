@@ -1,53 +1,437 @@
-/* The splash covers the whole window, above everything. */
+/* Branded midnight-blue raindrop-on-glass opening welcome screen. */
 .sp {
-  position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(120% 90% at 50% 40%, #12306a 0%, #0a1633 55%, #050a18 100%);
-  color: #fff;
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  background: #070d1c;
+  color: #f4f8ff;
+  transition: opacity 0.45s ease, transform 0.45s ease;
 }
-.sp-out { opacity: 0; transform: scale(1.04); pointer-events: none; }  /* fades and grows a little as it leaves */
+.sp-out {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
 
-/* Two big soft colour glows that drift. */
-.sp-glow { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; pointer-events: none; animation: sp-float 14s ease-in-out infinite alternate; }
-.sp-glow-a { left: -15vmax; top: -20vmax; background: radial-gradient(circle, rgba(124, 196, 255, 0.32), transparent 65%); }
-.sp-glow-b { right: -20vmax; bottom: -25vmax; background: radial-gradient(circle, rgba(167, 139, 250, 0.3), transparent 65%); animation-delay: -6s; }
-@keyframes sp-float { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
+/* Full-bleed rain-on-window background photo graded cool slate to match the app. */
+.sp-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.03);
+  filter: grayscale(0.9) contrast(1.08) brightness(0.88);
+  animation: sp-drift 26s ease-in-out infinite alternate;
+  pointer-events: none;
+  user-select: none;
+}
+@keyframes sp-drift {
+  from {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(-1.2%, -0.8%, 0);
+  }
+}
 
-/* Stars. */
-.sp-star { position: absolute; border-radius: 50%; background: #fff; opacity: 0.2; animation: sp-twinkle 3.2s ease-in-out infinite; }
-@keyframes sp-twinkle { 50% { opacity: 0.95; } }
+/* Midnight-blue color grade + vignette scrim so white typography pops cleanly. */
+.sp-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 72% at 78% 76%, rgba(124, 196, 255, 0.2), transparent 68%),
+    radial-gradient(75% 70% at 22% 18%, rgba(44, 108, 196, 0.28), transparent 64%),
+    linear-gradient(180deg, rgba(8, 18, 40, 0.56) 0%, rgba(10, 24, 52, 0.34) 44%, rgba(7, 13, 28, 0.78) 100%),
+    linear-gradient(90deg, rgba(7, 13, 28, 0.42) 0%, rgba(12, 28, 58, 0.26) 60%, rgba(10, 22, 46, 0.48) 100%);
+}
+.sp-scrim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #1b4b8f 0%, #0e2c5c 52%, #0a1b3a 100%);
+  mix-blend-mode: color;
+  opacity: 0.78;
+}
 
-/* The centre column. */
-.sp-center { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* Native frameless window drag region across the top bar (leaves buttons interactive). */
+.sp-drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  z-index: 5;
+  -webkit-app-region: drag;
+}
 
-/* The globe appears with a soft pop. */
-.sp-globe { width: 230px; height: 230px; overflow: visible; filter: drop-shadow(0 0 40px rgba(95, 180, 255, 0.45)); animation: sp-pop 1s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both; }
-@keyframes sp-pop { from { opacity: 0; transform: scale(0.6); } }
+/* Left atmospheric hero area. */
+.sp-hero {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 48px 50px;
+}
 
-/* A meridian flips from front to back, which looks like turning. */
-.sp-mer { transform-box: fill-box; transform-origin: center; animation: sp-turn 6s linear infinite; }
-@keyframes sp-turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+.sp-brand-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 14px;
+  animation: sp-fade-up 0.6s var(--ease-out, ease-out) both;
+}
+.sp-brand {
+  font-family: var(--font-display, inherit);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.94);
+}
+.sp-greeting {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: rgba(208, 226, 248, 0.72);
+}
 
-/* The title. */
-.sp-title { display: flex; font-family: var(--font-display, inherit); font-size: 46px; font-weight: 600; letter-spacing: 0.04em; margin-top: 6px; }
-.sp-title span { display: inline-block; opacity: 0; animation: sp-letter 0.7s var(--ease-out, ease-out) forwards; background: linear-gradient(180deg, #fff 30%, #9fd2ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-@keyframes sp-letter { from { opacity: 0; transform: translateY(18px) scale(0.9); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+/* Loading state shown while the first weather request resolves. */
+.sp-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 340px;
+  animation: sp-fade-up 0.5s var(--ease-out, ease-out) both;
+}
+.sp-loading-title {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.94);
+}
+.sp-bar {
+  width: 210px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.sp-bar span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #7cc4ff, transparent);
+  animation: sp-slide 1.3s ease-in-out infinite;
+}
+@keyframes sp-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.sp-loading-text {
+  font-size: 13px;
+  color: rgba(208, 226, 248, 0.68);
+}
 
-.sp-tag { font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0; animation: sp-fade 0.8s ease 1.2s forwards; }
-@keyframes sp-fade { to { opacity: 0.7; } }
+/* Bottom-left temperature + city + condition readout. */
+.sp-readout {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px 26px;
+  animation: sp-fade-up 0.7s var(--ease-out, ease-out) 0.1s both;
+}
+.sp-temp {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(68px, 8.2vw, 108px);
+  font-weight: 500;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow: 0 8px 34px rgba(4, 10, 24, 0.55);
+}
+.sp-place-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+.sp-city {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(28px, 3.2vw, 42px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.sp-clock {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(214, 230, 250, 0.8);
+}
+.sp-condition-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 5px;
+}
+.sp-condition-label {
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(214, 230, 250, 0.8);
+  white-space: nowrap;
+}
 
-/* The loading bar. */
-.sp-bar { width: 180px; height: 3px; margin-top: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; opacity: 0; animation: sp-fade 0.6s ease 1.4s forwards; }
-.sp-bar span { display: block; width: 40%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, transparent, #7cc4ff, transparent); animation: sp-slide 1.3s ease-in-out infinite; }
-@keyframes sp-slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+/* Right cool midnight-blue frosted-glass panel. */
+.sp-panel {
+  position: relative;
+  z-index: 3;
+  width: clamp(310px, 34vw, 420px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 58px 36px 34px;
+  background: linear-gradient(180deg, rgba(16, 32, 62, 0.46) 0%, rgba(7, 13, 28, 0.66) 100%);
+  border-left: 1px solid rgba(155, 205, 255, 0.18);
+  backdrop-filter: blur(28px) saturate(124%);
+  box-shadow: -20px 0 60px rgba(3, 8, 22, 0.45);
+  overflow-y: auto;
+  animation: sp-panel-in 0.65s var(--ease-out, ease-out) both;
+}
+@keyframes sp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
 
-.sp-hint { position: absolute; bottom: 22px; font-size: 12px; letter-spacing: 0.12em; opacity: 0; animation: sp-hint 0.6s ease 2s forwards; }
-@keyframes sp-hint { to { opacity: 0.4; } }
+.sp-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sp-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.94);
+}
 
-/* Less motion: no moving glows, no spinning, no letter animation. */
+/* Saved cities list styled cleanly like the reference console. */
+.sp-cities {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+.sp-city-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  margin-left: -10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(206, 224, 246, 0.64);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+.sp-city-btn:hover {
+  color: #ffffff;
+  background: rgba(124, 196, 255, 0.1);
+}
+.sp-city-btn.active {
+  color: #ffffff;
+  font-weight: 500;
+  background: rgba(124, 196, 255, 0.15);
+}
+.sp-city-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent-sky, #7cc4ff);
+  box-shadow: 0 0 10px rgba(124, 196, 255, 0.85);
+}
+
+.sp-divider {
+  height: 1px;
+  width: 100%;
+  background: rgba(175, 215, 255, 0.16);
+  flex-shrink: 0;
+}
+
+/* Key-value weather readings. */
+.sp-details-section {
+  flex: 1;
+  justify-content: center;
+}
+.sp-details-loading {
+  font-size: 13px;
+  color: rgba(206, 224, 246, 0.58);
+}
+.sp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.sp-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.sp-detail-row dt {
+  color: rgba(206, 224, 246, 0.66);
+}
+.sp-detail-row dd {
+  color: rgba(255, 255, 255, 0.95);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom Enter App CTA area. */
+.sp-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  -webkit-app-region: no-drag;
+}
+.sp-enter {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffffff 0%, #d8ecff 100%);
+  color: #071226;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(82, 162, 248, 0.32);
+  transition: transform 0.2s var(--ease-spring, ease), filter 0.18s ease, box-shadow 0.2s ease;
+}
+.sp-enter:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgba(112, 186, 255, 0.44);
+}
+.sp-enter:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.sp-enter:disabled,
+.sp-setup:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sp-arrow {
+  display: inline-block;
+  transition: transform 0.2s var(--ease-out, ease-out);
+}
+.sp-enter:hover:not(:disabled) .sp-arrow {
+  transform: translateX(3px);
+}
+
+.sp-setup {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.2s var(--ease-spring, ease);
+}
+.sp-setup:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+.sp-setup:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sp-hint {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: rgba(206, 224, 246, 0.48);
+}
+
+@keyframes sp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Narrow windows stack cleanly instead of squeezing the temperature readout. */
+@media (max-width: 760px) {
+  .sp {
+    flex-direction: column;
+  }
+  .sp-hero {
+    padding: 40px 24px 24px;
+  }
+  .sp-panel {
+    width: 100%;
+    max-height: 54%;
+    padding: 22px 24px 24px;
+    border-left: none;
+    border-top: 1px solid rgba(155, 205, 255, 0.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sp-glow, .sp-star, .sp-mer, .sp-bar span, .sp-globe { animation: none; }
-  .sp-title span { animation-duration: 0.01s; animation-delay: 0s !important; }
-  .sp-tag, .sp-bar, .sp-hint { animation-duration: 0.01s; animation-delay: 0s; }
+  .sp-bg,
+  .sp-bar span,
+  .sp-brand-row,
+  .sp-loading,
+  .sp-readout,
+  .sp-panel {
+    animation: none;
+  }
+  .sp,
+  .sp-city-btn,
+  .sp-enter,
+  .sp-setup,
+  .sp-arrow {
+    transition: none;
+  }
 }

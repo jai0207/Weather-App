@@ -1,16 +1,31 @@
 /* Covers the whole window, below the splash (z-index 1000). */
 .wl {
-  position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(120% 90% at 50% 40%, #12306a 0%, #0a1633 55%, #050a18 100%);
+  position: fixed; inset: 0; z-index: 900; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: #070d1c;
   color: #fff; transition: opacity 0.45s ease;
+}
+/* Raindrop backdrop graded to midnight blue to match the welcome screen and app. */
+.wl::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url('../../assets/welcome-rain.jpg') center / cover no-repeat;
+  filter: grayscale(0.9) contrast(1.06) brightness(0.8);
+}
+.wl::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(85% 75% at 74% 74%, rgba(124, 196, 255, 0.2), transparent 64%),
+    linear-gradient(155deg, rgba(16, 44, 92, 0.72) 0%, rgba(8, 16, 36, 0.84) 100%);
 }
 .wl-out { opacity: 0; pointer-events: none; }
 
 /* The card. */
 .wl-card {
+  position: relative; z-index: 1;
   width: min(460px, calc(100% - 48px)); min-height: 340px; padding: 30px; display: flex; flex-direction: column; gap: 22px;
-  background: rgba(10, 20, 40, 0.82); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 24px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); animation: wl-in 0.5s var(--ease-out, ease-out) both;
+  background: linear-gradient(180deg, rgba(14, 28, 54, 0.72) 0%, rgba(7, 13, 28, 0.84) 100%);
+  backdrop-filter: blur(24px) saturate(124%);
+  border: 1px solid rgba(155, 205, 255, 0.2); border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(2, 6, 18, 0.6); animation: wl-in 0.5s var(--ease-out, ease-out) both;
 }
 @keyframes wl-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
 

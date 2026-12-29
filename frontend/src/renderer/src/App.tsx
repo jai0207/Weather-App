@@ -67,16 +67,22 @@ function App(): React.JSX.Element {
   const [attempt, setAttempt] = useState(0)                            // bumped by Retry
   const [refreshTick, setRefreshTick] = useState(0)                    // bumped by the timer
   const [splashDone, setSplashDone] = useState(false)                  // true once the starting screen has gone
-  const { savedCities, activeCityId, previewCity } = useLocations()    // cities
+  const { savedCities, activeCityId, previewCity, setActiveCity } = useLocations() // cities
   const selectDay = useWeatherUi((state) => state.selectDay)           // reset the day
   const selectedDayIndex = useWeatherUi((state) => state.selectedDayIndex) // picked day
   const showBuddy = useSettings((state) => state.showBuddy)            // buddy on or off
+  const displayName = useSettings((state) => state.displayName)        // greeting name for launch welcome
   const units = useSettings((state) => state.units)                    // °C or °F
   const onboardingDone = useOnboarding((state) => state.done)          // NEW: welcome screen finished?
+  const replayOnboarding = useOnboarding((state) => state.replay)      // lets users revisit the 3-step setup
   const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)     // record arrival time
   const view = useView((state) => state.view)                          // current screen
 
   const finishSplash = useCallback(() => setSplashDone(true), [])      // stable function for the splash
+  const personalizeFromSplash = useCallback(() => {
+    replayOnboarding()
+    setSplashDone(true)
+  }, [replayOnboarding])
 
   // Name shown in the messages
   const placeName = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
@@ -182,7 +188,21 @@ function App(): React.JSX.Element {
   const retry = (): void => setAttempt((n) => n + 1) // re-run the loader
 
   // The starting screen. It keeps the same key in every return below, so React never restarts it.
-  const splash = splashDone ? null : <Splash key="splash" ready={weather !== null} onDone={finishSplash} />
+  const splash = splashDone ? null : (
+    <Splash
+      key="splash"
+      ready={weather !== null}
+      weather={weather}
+      displayName={displayName}
+      units={units}
+      savedCities={savedCities}
+      activeCityId={activeCityId}
+      onboardingDone={onboardingDone}
+      onSelectCity={setActiveCity}
+      onDone={finishSplash}
+      onPersonalize={personalizeFromSplash}
+    />
+  )
 
   // First load: no weather yet.
   if (!weather) {
