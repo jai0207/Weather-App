@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'    // React hooks
+import { useCallback, useEffect, useRef, useState } from 'react' // React hooks
 import { fetchWeather } from './api/weatherApi'        // our API client
 import type { WeatherResponse } from './api/types'     // contract type
 import { useFreshness } from './state/freshness'       // remembers when the weather arrived
@@ -7,15 +7,15 @@ import { useFocus } from './state/focus'                 // focus timer store (f
 import { useSettings } from './state/settings'         // is the buddy switched on?
 import { useWeatherUi } from './state/weatherUi'       // selected day
 import { useView } from './state/view'                 // which screen is showing
-import { auroraTint } from './theme/auroraTint'        // NEW: aurora colors for each weather
+import { auroraTint } from './theme/auroraTint'        // aurora colors for each weather
 import { convertTemp, tempSymbol } from './utils/units' // tray weather unit formatting
 import { nextHours, whole } from './utils/weatherView' // coming hours + rounded temp
 import Buddy from './features/buddy/Buddy'             // the weather buddy
 import Sidebar from './features/shell/Sidebar'         // the screen buttons
+import Splash from './features/splash/Splash'          // NEW: the starting screen
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 import PlacesScreen from './features/places/PlacesScreen' // the places screen
-import DailyScreen from './features/daily/DailyScreen'    // Daily Landfall + Special Cards Vault
 import TripsScreen from './features/trips/TripsScreen' // the trips screen
 import FocusScreen from './features/focus/FocusScreen' // the focus timer screen
 import SettingsScreen from './features/settings/SettingsScreen' // the settings screen
@@ -64,6 +64,7 @@ function App(): React.JSX.Element {
   const [errorText, setErrorText] = useState('')                       // why it failed
   const [attempt, setAttempt] = useState(0)                            // bumped by Retry
   const [refreshTick, setRefreshTick] = useState(0)                    // bumped by the timer
+  const [splashDone, setSplashDone] = useState(false)                  // NEW: true once the starting screen has gone
   const { savedCities, activeCityId, previewCity } = useLocations()    // cities
   const selectDay = useWeatherUi((state) => state.selectDay)           // reset the day
   const selectedDayIndex = useWeatherUi((state) => state.selectedDayIndex) // picked day
@@ -71,6 +72,8 @@ function App(): React.JSX.Element {
   const units = useSettings((state) => state.units)                    // °C or °F
   const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)     // record arrival time
   const view = useView((state) => state.view)                          // current screen
+
+  const finishSplash = useCallback(() => setSplashDone(true), [])      // NEW: stable function for the splash
 
   // Name shown in the messages
   const placeName = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
@@ -175,28 +178,34 @@ function App(): React.JSX.Element {
 
   const retry = (): void => setAttempt((n) => n + 1) // re-run the loader
 
-  // First load: no weather yet. Frosted atmospheric splash card with glowing spinner.
+  // The starting screen. It keeps the same key in every return below, so React never restarts it.
+  const splash = splashDone ? null : <Splash key="splash" ready={weather !== null} onDone={finishSplash} />
+
+  // First load: no weather yet.
   if (!weather) {
-    return (
-      <div className="boot">
-        <div className="boot-card">
-          {status === 'error' ? (
-            <>
-              <p className="boot-title">Couldn&rsquo;t load the weather</p>
-              <p className="boot-sub">{errorText}</p>
-              <button onClick={retry} style={buttonStyle}>
-                Try again
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="boot-spinner" aria-hidden="true" />
-              <div className="boot-title">WeatherWise</div>
-              <p className="boot-sub">Reading the live atmosphere{placeName ? ` for ${placeName}` : ''}&hellip;</p>
-            </>
-          )}
+    // A failure shows the message and the Retry button (no splash, so the user can read it).
+    if (status === 'error') {
+      return (
+        <div className="boot">
+          <p style={{ fontSize: 18 }}>Couldn&rsquo;t load the weather</p>
+          <p style={{ fontSize: 13, opacity: 0.7 }}>{errorText}</p>
+          <button onClick={retry} style={buttonStyle}>
+            Try again
+          </button>
         </div>
-      </div>
+      )
+    }
+    // Loading: the splash, or (if it already left, for example after a Retry) a plain spinner.
+    return (
+      <>
+        {splash}
+        {splashDone && (
+          <div key="boot" className="boot">
+            <div className="boot-spinner" aria-hidden="true" />
+            <p>Loading weather&hellip;</p>
+          </div>
+        )}
+      </>
     )
   }
 
@@ -206,7 +215,7 @@ function App(): React.JSX.Element {
       ? weather.current.condition
       : (weather.daily[selectedDayIndex] ?? weather.current).condition
 
-  // NEW: the aurora takes the colors of the weather being shown.
+  // The aurora takes the colors of the weather being shown.
   const tint = auroraTint(buddyCondition.code, buddyCondition.isDay)
   const mainStyle = {
     position: 'relative',
@@ -216,39 +225,43 @@ function App(): React.JSX.Element {
   } as React.CSSProperties
 
   return (
-    <div className="shell">
-      <Sidebar />
+    <>
+      <div key="shell" className="shell">
+        <Sidebar />
 
-      <main className="shell-main" style={mainStyle}>
-        <div className="shell-drag" aria-hidden="true" />
-        {view === 'dashboard' && <Dashboard weather={weather} />}
-        {view === 'places' && <PlacesScreen weather={weather} />}
-        {view === 'globe' && <GlobeScreen weather={weather} />}
-        {view === 'daily' && <DailyScreen />}
-        {view === 'trips' && <TripsScreen />}
-        {view === 'focus' && <FocusScreen weather={weather} />}
-        {view === 'settings' && <SettingsScreen />}
+        <main className="shell-main" style={mainStyle}>
+          <div className="shell-drag" aria-hidden="true" />
+          {view === 'dashboard' && <Dashboard weather={weather} />}
+          {view === 'places' && <PlacesScreen weather={weather} />}
+          {view === 'globe' && <GlobeScreen weather={weather} />}
+          {view === 'trips' && <TripsScreen />}
+          {view === 'focus' && <FocusScreen weather={weather} />}
+          {view === 'settings' && <SettingsScreen />}
 
-        {/* The buddy appears on main weather screens. "Best time" always means the coming hours. */}
-        {showBuddy && view !== 'settings' && view !== 'focus' && view !== 'trips' && view !== 'daily' && (
-          <Buddy code={buddyCondition.code} isDay={buddyCondition.isDay} hours={nextHours(weather)} />
-        )}
+          {/* The buddy appears on every screen except Settings, Focus and Trips. "Best time" always means the coming hours. */}
+          {showBuddy && view !== 'settings' && view !== 'focus' && view !== 'trips' && (
+            <Buddy code={buddyCondition.code} isDay={buddyCondition.isDay} hours={nextHours(weather)} />
+          )}
 
-        {/* Loading and error messages */}
-        {status === 'loading' && <div style={chipStyle}>Loading {placeName}&hellip;</div>}
+          {/* Loading and error messages */}
+          {status === 'loading' && <div style={chipStyle}>Loading {placeName}&hellip;</div>}
 
-        {status === 'error' && (
-          <div style={chipStyle}>
-            <span>
-              Couldn&rsquo;t load {placeName}: {errorText}
-            </span>
-            <button onClick={retry} style={buttonStyle}>
-              Retry
-            </button>
-          </div>
-        )}
-      </main>
-    </div>
+          {status === 'error' && (
+            <div style={chipStyle}>
+              <span>
+                Couldn&rsquo;t load {placeName}: {errorText}
+              </span>
+              <button onClick={retry} style={buttonStyle}>
+                Retry
+              </button>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* The starting screen fades out over the finished app. */}
+      {splash}
+    </>
   )
 }
 
