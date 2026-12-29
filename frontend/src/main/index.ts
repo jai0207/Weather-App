@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, gl
 import { join } from 'path'                                  // builds file paths
 import { readFileSync, writeFileSync } from 'fs'             // saves our small settings file
 import { electronApp, optimizer, is } from '@electron-toolkit/utils' // template helpers
-import icon from '../../resources/icon.png?asset'            // the app icon (also used for the tray)
+const icon = join(__dirname, '../../resources/icon.png')     // the app icon (also used for the tray)
 
 // The settings the main process must know even before the page has loaded.
 interface SavedSettings {
