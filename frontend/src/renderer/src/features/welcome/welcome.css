@@ -1,0 +1,68 @@
+/* Covers the whole window, below the splash (z-index 1000). */
+.wl {
+  position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(120% 90% at 50% 40%, #12306a 0%, #0a1633 55%, #050a18 100%);
+  color: #fff; transition: opacity 0.45s ease;
+}
+.wl-out { opacity: 0; pointer-events: none; }
+
+/* The card. */
+.wl-card {
+  width: min(460px, calc(100% - 48px)); min-height: 340px; padding: 30px; display: flex; flex-direction: column; gap: 22px;
+  background: rgba(10, 20, 40, 0.82); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); animation: wl-in 0.5s var(--ease-out, ease-out) both;
+}
+@keyframes wl-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+
+/* Progress dots. */
+.wl-dots { display: flex; gap: 8px; }
+.wl-dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); transition: width 0.3s ease, background 0.3s ease; }
+.wl-dot.past { background: rgba(124, 196, 255, 0.6); }
+.wl-dot.on { width: 26px; background: #7cc4ff; }
+
+/* One step. */
+.wl-step { flex: 1; display: flex; flex-direction: column; gap: 12px; animation: wl-step 0.35s var(--ease-out, ease-out) both; }
+@keyframes wl-step { from { opacity: 0; transform: translateX(12px); } }
+.wl-title { font-family: var(--font-display, inherit); font-size: 34px; font-weight: 600; }
+.wl-text { font-size: 15px; opacity: 0.8; }
+.wl-ok { font-size: 13px; color: #7fe3ff; }
+
+/* Inputs. */
+.wl-input {
+  width: 100%; padding: 12px 14px; border-radius: 12px; outline: none; font: inherit; font-size: 15px; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.wl-input:focus { border-color: rgba(255, 255, 255, 0.6); }
+
+/* The unit buttons. */
+.wl-choices { display: flex; gap: 12px; }
+.wl-choice {
+  flex: 1; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: inherit; font: inherit;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); transition: background 0.18s ease, border-color 0.18s ease;
+}
+.wl-choice:hover { background: rgba(255, 255, 255, 0.12); }
+.wl-choice.on { background: rgba(255, 255, 255, 0.22); border-color: #fff; }
+.wl-big { font-size: 26px; font-weight: 600; }
+.wl-small { font-size: 12px; opacity: 0.7; }
+
+/* The city search. */
+.wl-search { position: relative; }
+.wl-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: rgba(10, 20, 40, 0.98); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px;
+}
+.wl-result { padding: 8px 12px; text-align: left; border: none; border-radius: 10px; background: transparent; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.wl-result:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* Bottom buttons. */
+.wl-actions { display: flex; justify-content: space-between; align-items: center; }
+.wl-right { display: flex; gap: 8px; }
+.wl-ghost { padding: 9px 16px; border: none; border-radius: 999px; background: transparent; color: #fff; opacity: 0.65; font: inherit; font-size: 14px; cursor: pointer; }
+.wl-ghost:hover { opacity: 1; }
+.wl-main { padding: 10px 24px; border: none; border-radius: 999px; background: #fff; color: #0a1428; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 0.2s var(--ease-spring, ease); }
+.wl-main:active { transform: scale(0.96); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-card, .wl-step { animation: none; }
+  .wl, .wl-dot { transition: none; }
+}

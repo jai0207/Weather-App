@@ -4,6 +4,7 @@ import type { WeatherResponse } from './api/types'     // contract type
 import { useFreshness } from './state/freshness'       // remembers when the weather arrived
 import { useLocations, type PreviewCity } from './state/locations' // saved, active and preview city
 import { useFocus } from './state/focus'                 // focus timer store (for widget actions)
+import { useOnboarding } from './state/onboarding'     // NEW: has the welcome screen been done?
 import { useSettings } from './state/settings'         // is the buddy switched on?
 import { useWeatherUi } from './state/weatherUi'       // selected day
 import { useView } from './state/view'                 // which screen is showing
@@ -12,7 +13,8 @@ import { convertTemp, tempSymbol } from './utils/units' // tray weather unit for
 import { nextHours, whole } from './utils/weatherView' // coming hours + rounded temp
 import Buddy from './features/buddy/Buddy'             // the weather buddy
 import Sidebar from './features/shell/Sidebar'         // the screen buttons
-import Splash from './features/splash/Splash'          // NEW: the starting screen
+import Splash from './features/splash/Splash'          // the starting screen
+import Welcome from './features/welcome/Welcome'       // NEW: the first-launch questions
 import GlobeScreen from './features/globe/GlobeScreen' // the globe screen
 import Dashboard from './features/dashboard/Dashboard' // the dashboard screen
 import PlacesScreen from './features/places/PlacesScreen' // the places screen
@@ -64,16 +66,17 @@ function App(): React.JSX.Element {
   const [errorText, setErrorText] = useState('')                       // why it failed
   const [attempt, setAttempt] = useState(0)                            // bumped by Retry
   const [refreshTick, setRefreshTick] = useState(0)                    // bumped by the timer
-  const [splashDone, setSplashDone] = useState(false)                  // NEW: true once the starting screen has gone
+  const [splashDone, setSplashDone] = useState(false)                  // true once the starting screen has gone
   const { savedCities, activeCityId, previewCity } = useLocations()    // cities
   const selectDay = useWeatherUi((state) => state.selectDay)           // reset the day
   const selectedDayIndex = useWeatherUi((state) => state.selectedDayIndex) // picked day
   const showBuddy = useSettings((state) => state.showBuddy)            // buddy on or off
   const units = useSettings((state) => state.units)                    // °C or °F
+  const onboardingDone = useOnboarding((state) => state.done)          // NEW: welcome screen finished?
   const setUpdatedAt = useFreshness((state) => state.setUpdatedAt)     // record arrival time
   const view = useView((state) => state.view)                          // current screen
 
-  const finishSplash = useCallback(() => setSplashDone(true), [])      // NEW: stable function for the splash
+  const finishSplash = useCallback(() => setSplashDone(true), [])      // stable function for the splash
 
   // Name shown in the messages
   const placeName = previewCity?.name ?? savedCities.find((c) => c.id === activeCityId)?.name ?? ''
@@ -258,6 +261,9 @@ function App(): React.JSX.Element {
           )}
         </main>
       </div>
+
+      {/* NEW: the first-launch questions, shown once the splash has gone. */}
+      {splashDone && !onboardingDone && <Welcome />}
 
       {/* The starting screen fades out over the finished app. */}
       {splash}
