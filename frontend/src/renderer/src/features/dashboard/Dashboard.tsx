@@ -6,6 +6,7 @@ import { weekdayName } from '../../utils/format'         // "2026-12-04" -> "Fri
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units' // unit conversion
 import { hourLabel, nextHours, oneDecimal, placeLabel, whole } from '../../utils/weatherView' // display helpers
 import ConditionIcon from '../../components/ConditionIcon' // animated SVG weather icons
+import { AlertIcon, DropletIcon, PinIcon, SunMiniIcon, WindIcon } from '../../components/AppIcons'
 import CityList from '../cities/CityList'                // the saved-city cards
 import WeatherParticles from '../effects/WeatherParticles' // subtle falling rain, snow or mist
 import WeatherTint from '../globe/WeatherTint'           // the soft weather glow around the edges
@@ -64,7 +65,9 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
                   <ConditionIcon code={h.condition.code} isDay={h.condition.isDay} size={24} />
                 </span>
                 <span className="hour-tile-temp">{t(h.temperature)}°</span>
-                <span className="hour-tile-rain">💧 {whole(h.precipProbability)}%</span>
+                <span className="hour-tile-rain">
+                  <DropletIcon size={11} /> {whole(h.precipProbability)}%
+                </span>
               </div>
             ))}
           </div>
@@ -74,7 +77,9 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
       {/* RIGHT: the main card with the city, temperature and details, then sun and moon, then the saved-city cards. */}
       <div className="side">
         <aside className="main-card glass">
-          <div className="card-location">📍 {placeLabel(weather.location)}</div>
+          <div className="card-location">
+            <PinIcon size={13} /> {placeLabel(weather.location)}
+          </div>
           <div className="card-temp-row">
             <div className="card-temp">
               {t(isToday ? weather.current.temperature : day.tempMax)}°{tempSymbol(units)}
@@ -83,13 +88,23 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
           </div>
           {isToday && <div className="card-feels">Feels like {t(weather.current.feelsLike)}°</div>}
           <div className="card-stats">
-            <span>💨 {whole(convertSpeed(weather.current.windSpeed, weather.units.speed, units))} {speedLabel(units)}</span>
-            <span>💧 {whole(weather.current.humidity)}%</span>
-            <span>☀️ UV {oneDecimal(weather.current.uvIndex)}</span>
+            <span>
+              <WindIcon size={13} /> {whole(convertSpeed(weather.current.windSpeed, weather.units.speed, units))} {speedLabel(units)}
+            </span>
+            <span>
+              <DropletIcon size={13} /> {whole(weather.current.humidity)}%
+            </span>
+            <span>
+              <SunMiniIcon size={13} /> UV {oneDecimal(weather.current.uvIndex)}
+            </span>
           </div>
 
           {/* Alert chip: only appears when the data contains at least one alert. */}
-          {weather.alerts.length > 0 && <div className="card-alert">⚠️ {weather.alerts[0].headline}</div>}
+          {weather.alerts.length > 0 && (
+            <div className="card-alert">
+              <AlertIcon size={13} /> {weather.alerts[0].headline}
+            </div>
+          )}
         </aside>
 
         {/* NEW: follows the selected day, in the city's time zone. */}

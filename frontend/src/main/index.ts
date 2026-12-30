@@ -225,7 +225,7 @@ function createWindow(): void {
     ...(process.platform !== 'darwin'
       ? { titleBarOverlay: { color: '#00000000', symbolColor: '#f7faff', height: 36 } }
       : {}),
-    ...(process.platform === 'linux' ? { icon } : {}),
+    ...(process.platform !== 'darwin' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false

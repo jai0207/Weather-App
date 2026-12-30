@@ -107,21 +107,17 @@ function App(): React.JSX.Element {
     return () => clearInterval(id)                         // stop the timer
   }, [])
 
+  // Derive the active/previewed place once so effects never call setState synchronously when missing.
+  const activeSaved = savedCities.find((c) => c.id === activeCityId)
+  const activePlace: PreviewCity | null =
+    previewCity ??
+    (activeSaved ? { name: activeSaved.name, country: activeSaved.country, lat: activeSaved.lat, lon: activeSaved.lon } : null)
+
   // Loader: runs on city change, Retry and quiet refresh
   useEffect(() => {
-    const saved = savedCities.find((c) => c.id === activeCityId) // active saved city
+    if (!activePlace) return
 
-    // A clicked city wins over the saved one
-    const place: PreviewCity | null =
-      previewCity ??
-      (saved ? { name: saved.name, country: saved.country, lat: saved.lat, lon: saved.lon } : null)
-
-    if (!place) {
-      setStatus('error')                  // no city at all
-      setErrorText('No city is selected')
-      return
-    }
-
+    const place = activePlace
     const key = `${place.lat},${place.lon}`                       // identifies the place
     const quiet = quietRef.current && key === lastKeyRef.current  // quiet only for the same place
     quietRef.current = false
@@ -153,7 +149,7 @@ function App(): React.JSX.Element {
     return () => {
       cancelled = true                    // this request is now outdated
     }
-  }, [activeCityId, savedCities, previewCity, selectDay, setUpdatedAt, attempt, refreshTick])
+  }, [activePlace?.lat, activePlace?.lon, activePlace?.name, activePlace?.country, selectDay, setUpdatedAt, attempt, refreshTick])
 
   // Sync city/unit changes made from the floating Mini Widget (separate Electron window sharing localStorage).
   useEffect(() => {
@@ -207,13 +203,20 @@ function App(): React.JSX.Element {
 
   // First load: no weather yet.
   if (!weather) {
-    // A failure shows the message and the Retry button (no splash, so the user can read it).
-    if (status === 'error') {
+    // A failure (or no city selected) shows the message and the Retry button cleanly inside .boot-card.
+    if (!activePlace || status === 'error') {
+      const displayError = !activePlace ? 'No city is selected' : errorText
+      const looksOffline = /fetch|network|took too long/i.test(displayError)
       return (
         <div className="boot">
           <div className="boot-card">
             <p className="boot-title">Couldn&rsquo;t load the weather</p>
-            <p className="boot-sub">{errorText}</p>
+            <p className="boot-sub">{displayError}</p>
+            {looksOffline && (
+              <p className="boot-sub" style={{ fontSize: 12, opacity: 0.68 }}>
+                Make sure the Sorami backend is running on http://127.0.0.1:8000.
+              </p>
+            )}
             <button onClick={retry} style={buttonStyle}>
               Try again
             </button>

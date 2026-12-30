@@ -12,6 +12,7 @@ interface DailyGlobeProps {
   target: WorldCity
   status: DailyStatus
   visible?: boolean
+  winKm?: number
   onPickCity: (city: WorldCity) => void
 }
 
@@ -23,8 +24,15 @@ interface GlobePoint {
   label: string
 }
 
-function guessColor(km: number): string {
-  if (km <= WIN_KM) return '#5eead4'
+interface GlobeRing {
+  lat: number
+  lng: number
+  color: string
+  maxRadius: number
+}
+
+function guessColor(km: number, winKm: number): string {
+  if (km <= winKm) return '#5eead4'
   if (km <= 1000) return '#ffd166'
   if (km <= 3500) return '#fb923c'
   return '#f87171'
@@ -35,6 +43,7 @@ function DailyGlobe({
   target,
   status,
   visible = true,
+  winKm = WIN_KM,
   onPickCity
 }: DailyGlobeProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -91,6 +100,12 @@ function DailyGlobe({
         .arcDashLength(0.45)
         .arcDashGap(0.2)
         .arcDashAnimateTime(1400)
+        .ringLat((d) => (d as GlobeRing).lat)
+        .ringLng((d) => (d as GlobeRing).lng)
+        .ringColor((d) => (t: number) => `${(d as GlobeRing).color}${Math.round((1 - t) * 140).toString(16).padStart(2, '0')}`)
+        .ringMaxRadius((d) => (d as GlobeRing).maxRadius)
+        .ringPropagationSpeed(1.4)
+        .ringRepeatPeriod(1900)
         .onGlobeReady(() => {
           if (!disposed) setGlobeReady(true)
         })
@@ -163,12 +178,15 @@ function DailyGlobe({
     const points: GlobePoint[] = guesses.map((g, i) => ({
       lat: g.lat,
       lng: g.lon,
-      color: guessColor(g.km),
+      color: guessColor(g.km, winKm),
       radius: 0.35,
       label: `<b>#${i + 1} ${g.name}</b><br/>${Math.round(g.km).toLocaleString()} km`
     }))
 
     const arcs: { startLat: number; startLng: number; endLat: number; endLng: number }[] = []
+
+    const rings: GlobeRing[] = []
+    const radiusDeg = Math.max(1.2, winKm / 111.32)
 
     if (status !== 'playing') {
       points.push({
@@ -178,20 +196,22 @@ function DailyGlobe({
         radius: 0.55,
         label: `<b>🎯 ${target.name}</b>`
       })
+      rings.push({ lat: target.lat, lng: target.lng, color: '#5eead4', maxRadius: radiusDeg })
       const last = guesses[guesses.length - 1]
-      if (last && last.km > WIN_KM) {
+      if (last && last.km > winKm) {
         arcs.push({ startLat: last.lat, startLng: last.lon, endLat: target.lat, endLng: target.lng })
       }
       globe.controls().autoRotate = false
       globe.pointOfView({ lat: target.lat, lng: target.lng, altitude: 1.45 }, 1100)
     } else if (guesses.length > 0) {
       const last = guesses[guesses.length - 1]
+      rings.push({ lat: last.lat, lng: last.lon, color: '#7cc4ff', maxRadius: radiusDeg })
       globe.controls().autoRotate = false
       globe.pointOfView({ lat: last.lat, lng: last.lon, altitude: 1.65 }, 850)
     }
 
-    globe.pointsData(points).arcsData(arcs)
-  }, [globeCreated, guesses, target, status])
+    globe.pointsData(points).arcsData(arcs).ringsData(rings)
+  }, [globeCreated, guesses, target, status, winKm])
 
   return (
     <>

@@ -8,7 +8,8 @@ import {
   hemisphereLabel,
   maskClueText,
   nextStreakOnWin,
-  pickDailyTarget
+  pickDailyTarget,
+  regionLabel
 } from './dailyLandfall'
 
 describe('pickDailyTarget', () => {
@@ -35,6 +36,13 @@ describe('maskClueText', () => {
 })
 
 describe('hemisphereLabel and findLatitudeTwin', () => {
+  it('maps country codes to human-friendly regions', () => {
+    expect(regionLabel('JP', 35.6, 139.7)).toBe('East Asia')
+    expect(regionLabel('FR', 48.8, 2.3)).toBe('Europe')
+    expect(regionLabel('BR', -23.5, -46.6)).toBe('South America')
+    expect(regionLabel('IN', 19.0, 72.8)).toBe('South Asia')
+  })
+
   it('formats hemispheres cleanly', () => {
     expect(hemisphereLabel(35.6, 139.7)).toBe('Northern · Eastern')
     expect(hemisphereLabel(-33.8, -70.6)).toBe('Southern · Western')
@@ -53,12 +61,21 @@ describe('hemisphereLabel and findLatitudeTwin', () => {
 })
 
 describe('chooseCardRarity, streak modes, and buildShareGrid', () => {
-  it('maps guesses 1..5 cleanly from ultra rare down to silver', () => {
-    expect(chooseCardRarity(1)).toBe('ultra')
-    expect(chooseCardRarity(2)).toBe('diamond')
-    expect(chooseCardRarity(3)).toBe('platinum')
-    expect(chooseCardRarity(4)).toBe('gold')
-    expect(chooseCardRarity(5)).toBe('silver')
+  it('divides card rarity strictly across easy, medium, and hard levels', () => {
+    // Easy (Explorer, 4 guesses): 1 Gold, 2-3 Silver, 4 Streak only (null)
+    expect(chooseCardRarity(1, 'easy')).toBe('gold')
+    expect(chooseCardRarity(2, 'easy')).toBe('silver')
+    expect(chooseCardRarity(3, 'easy')).toBe('silver')
+    expect(chooseCardRarity(4, 'easy')).toBeNull()
+    // Medium (Navigator, 4 guesses): 1 Ultra Rare, 2 Platinum, 3-4 Streak only (null)
+    expect(chooseCardRarity(1, 'medium')).toBe('ultra')
+    expect(chooseCardRarity(2, 'medium')).toBe('platinum')
+    expect(chooseCardRarity(3, 'medium')).toBeNull()
+    expect(chooseCardRarity(4, 'medium')).toBeNull()
+    // Hard (Master, 3 guesses): 1 Ultra Rare, 2 Platinum, 3 Streak only (null)
+    expect(chooseCardRarity(1, 'hard')).toBe('ultra')
+    expect(chooseCardRarity(2, 'hard')).toBe('platinum')
+    expect(chooseCardRarity(3, 'hard')).toBeNull()
   })
 
   it('handles gentle vs strict streak modes cleanly', () => {
@@ -83,9 +100,10 @@ describe('chooseCardRarity, streak modes, and buildShareGrid', () => {
         { name: 'Paris', country: 'FR', lat: 48.8, lon: 2.3, km: 2400, arrow: '↗ NE' },
         { name: 'Kyoto', country: 'JP', lat: 35.0, lon: 135.7, km: 45, arrow: '↑ N' }
       ],
-      true
+      true,
+      { level: 'medium' }
     )
-    expect(grid).toContain('Daily Landfall · 2026-12-11 · 2/5')
+    expect(grid).toContain('Daily Landfall · 2026-12-11 · Navigator · 2/4')
     expect(grid).toContain('🟧')
     expect(grid).toContain('🟩')
   })

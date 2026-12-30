@@ -61,6 +61,7 @@
 .sidebar--open .side-btn { justify-content: flex-start; padding: 0 14px; }
 
 /* The names only show in the wide sidebar. */
+.side-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .side-label { display: none; white-space: nowrap; font-size: 14px; font-weight: 500; letter-spacing: 0.01em; }
 .sidebar--open .side-label { display: inline; }
 

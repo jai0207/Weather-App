@@ -5,23 +5,28 @@ import { useLocations } from '../../state/locations'
 import { useView } from '../../state/view'
 import {
   cardEditionMeta,
+  cardLevelOf,
   cardRarityOf,
   findAntipodeSummary,
   findLatitudeTwin,
   flightTimeText,
   hemisphereLabel,
+  LEVEL_CONFIG,
+  LEVEL_ORDER,
   populationBand,
   rarityMeta,
   type CardRarity,
+  type DailyLevel,
   type SpecialCard
 } from '../../utils/dailyLandfall'
 import { dayLength, moonPhase, sunInfo } from '../../utils/sunMoon'
 import { distanceKm } from '../../utils/worldCities'
 
 type VaultFilter = 'all' | CardRarity
+type LevelFilter = 'all' | DailyLevel
 
 const FILTERS: { id: VaultFilter; label: string }[] = [
-  { id: 'all', label: 'All Cards' },
+  { id: 'all', label: 'All Tiers' },
   { id: 'ultra', label: '⚡ Ultra Rare' },
   { id: 'diamond', label: '💎 Diamond' },
   { id: 'platinum', label: '🪙 Platinum' },
@@ -40,14 +45,23 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
   const startFlight = useFlight((s) => s.start)
   const setView = useView((s) => s.setView)
 
+  const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
   const [filter, setFilter] = useState<VaultFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId)
 
   const home = savedCities.find((c) => c.id === activeCityId) ?? savedCities[0]
-  const visible = cards.filter((c) => (filter === 'all' ? true : cardRarityOf(c) === filter))
+  const byLevel = cards.filter((c) => (levelFilter === 'all' ? true : cardLevelOf(c) === levelFilter))
+  const visible = byLevel.filter((c) => (filter === 'all' ? true : cardRarityOf(c) === filter))
   const selected: SpecialCard | null = cards.find((c) => c.id === selectedId) ?? null
   const ultraCount = cards.filter((c) => cardRarityOf(c) === 'ultra').length
-  const diamondCount = cards.filter((c) => cardRarityOf(c) === 'diamond').length
+  const platinumCount = cards.filter((c) => cardRarityOf(c) === 'platinum').length
+  const hasLegacyDiamond = cards.some((c) => cardRarityOf(c) === 'diamond')
+  const visibleFilters = hasLegacyDiamond ? FILTERS : FILTERS.filter((f) => f.id !== 'diamond')
+  const levelCounts: Record<DailyLevel, number> = {
+    easy: cards.filter((c) => cardLevelOf(c) === 'easy').length,
+    medium: cards.filter((c) => cardLevelOf(c) === 'medium').length,
+    hard: cards.filter((c) => cardLevelOf(c) === 'hard').length
+  }
 
   const inspectOnGlobe = (card: SpecialCard): void => {
     setPreviewCity({ name: card.city, country: card.country, lat: card.lat, lon: card.lon })
@@ -76,8 +90,8 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
             <span className="vault-stat-lbl">Special Cards</span>
           </div>
           <div className="vault-stat">
-            <span className="vault-stat-val">{diamondCount}</span>
-            <span className="vault-stat-lbl">💎 Diamond</span>
+            <span className="vault-stat-val">{platinumCount}</span>
+            <span className="vault-stat-lbl">🪙 Platinum</span>
           </div>
           <div className="vault-stat">
             <span className="vault-stat-val">{ultraCount}</span>
@@ -97,16 +111,39 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
           </div>
         </div>
 
-        <div className="vault-filters" role="tablist" aria-label="Filter special cards">
-          {FILTERS.map((f) => (
+        <div className="vault-filter-stack">
+          <div className="vault-level-tabs" role="tablist" aria-label="Divide cards by level">
             <button
-              key={f.id}
-              className={filter === f.id ? 'vault-filter active' : 'vault-filter'}
-              onClick={() => setFilter(f.id)}
+              className={levelFilter === 'all' ? 'vault-level-tab active' : 'vault-level-tab'}
+              onClick={() => setLevelFilter('all')}
             >
-              {f.label}
+              All Levels <span className="vault-lvl-count">{cards.length}</span>
             </button>
-          ))}
+            {LEVEL_ORDER.map((id) => {
+              const lv = LEVEL_CONFIG[id]
+              return (
+                <button
+                  key={id}
+                  className={levelFilter === id ? `vault-level-tab active is-${id}` : `vault-level-tab is-${id}`}
+                  onClick={() => setLevelFilter(id)}
+                >
+                  {lv.icon} {lv.label} <span className="vault-lvl-count">{levelCounts[id]}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="vault-filters" role="tablist" aria-label="Filter special cards by tier">
+            {visibleFilters.map((f) => (
+              <button
+                key={f.id}
+                className={filter === f.id ? 'vault-filter active' : 'vault-filter'}
+                onClick={() => setFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -116,7 +153,7 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
           <div className="vault-empty-icon">🃏</div>
           <h2>No Special Cards collected yet</h2>
           <p>
-            1/5 Ultra Rare · 2/5 Diamond · 3/5 Platinum · 4/5 Gold · 5/5 Silver (losing gives no card).
+            Explorer (4): 1 Gold, 2–3 Silver · Navigator (4): 1 Ultra Rare, 2 Platinum · Master (3, 3:00 timer): 1 Ultra Rare, 2 Platinum. Later wins keep your streak only.
           </p>
           <button className="daily-btn-primary" onClick={onPlayToday}>
             Play Today&rsquo;s Landfall
@@ -124,14 +161,17 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
         </div>
       ) : visible.length === 0 ? (
         <div className="vault-empty">
-          <p>No cards match this filter yet.</p>
+          <p>No cards match this level and tier filter yet.</p>
         </div>
       ) : (
         <div className="vault-grid">
           {visible.map((card) => {
             const meta = cardEditionMeta(card.edition)
+            const levelId = cardLevelOf(card)
+            const levelMeta = LEVEL_CONFIG[levelId]
             const rarity = cardRarityOf(card)
             const rMeta = rarityMeta(rarity)
+            const maxG = card.maxGuesses ?? levelMeta.maxGuesses
             return (
               <button
                 key={card.id}
@@ -149,10 +189,13 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
                     <span className={`rarity-pill rarity-${rarity}`}>
                       {rMeta.icon} {rMeta.label}
                     </span>
-                    <span className="sc-card-badge">{meta.badge}</span>
+                    <span className={`level-pill level-${levelId}`}>
+                      {levelMeta.icon} {levelMeta.label}
+                    </span>
                   </div>
 
                   <div className="sc-card-body">
+                    <span className="sc-card-edition-tag">{meta.badge}</span>
                     {card.nativeTitle && card.nativeTitle !== card.city && (
                       <div className="sc-card-native">{card.nativeTitle}</div>
                     )}
@@ -163,7 +206,7 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
                   <div className="sc-card-foot">
                     <span>{card.dateKey}</span>
                     <span>
-                      {card.guessesUsed}/5 · {card.bestKm} km
+                      {card.guessesUsed}/{maxG} · {card.bestKm} km
                     </span>
                   </div>
                 </div>
@@ -175,8 +218,11 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
 
       {/* Detailed card modal / showcase */}
       {selected && (() => {
+        const levelId = cardLevelOf(selected)
+        const levelMeta = LEVEL_CONFIG[levelId]
         const rarity = cardRarityOf(selected)
         const rMeta = rarityMeta(rarity)
+        const maxG = selected.maxGuesses ?? levelMeta.maxGuesses
         return (
           <div className="vault-modal-backdrop" onClick={() => setSelectedId(null)}>
             <article
@@ -193,6 +239,9 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
                   ×
                 </button>
                 <div className="vault-modal-badges">
+                  <span className={`level-pill level-${levelId}`}>
+                    {levelMeta.icon} {levelMeta.label}
+                  </span>
                   <span className={`rarity-pill rarity-${rarity}`}>
                     {rMeta.icon} {rMeta.label}
                   </span>
@@ -204,7 +253,7 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
                   )}
                   <h2>{selected.city}</h2>
                   <span>
-                    {selected.countryLabel} · {selected.dateKey} · Solved {selected.guessesUsed}/5 ({selected.bestKm} km)
+                    {selected.countryLabel} · {selected.dateKey} · Solved {selected.guessesUsed}/{maxG} ({selected.bestKm} km)
                   </span>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePlaceInfo } from '../../hooks/usePlaceInfo'
 import { useDaily } from '../../state/daily'
 import { useLocations } from '../../state/locations'
@@ -8,17 +8,19 @@ import { countryName } from '../../utils/country'
 import {
   buildShareGrid,
   cardEditionMeta,
+  cardLevelOf,
   cardRarityOf,
   chooseCardRarity,
   formatCountry,
-  hemisphereLabel,
+  LEVEL_CONFIG,
+  LEVEL_ORDER,
+  LEVEL_POOLS,
   maskClueText,
-  MAX_GUESSES,
-  pickDailyTarget,
+  pickDailyTargetForLevel,
   populationBand,
   rarityMeta,
-  todayKey,
-  WIN_KM
+  regionLabel,
+  todayKey
 } from '../../utils/dailyLandfall'
 import { compassBearingDeg, type WorldCity } from '../../utils/worldCities'
 import CardVault from './CardVault'
@@ -66,9 +68,20 @@ function DailyCompass({ bearing, arrow, won }: CompassProps): React.JSX.Element 
   )
 }
 
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000))
+  const m = Math.floor(totalSec / 60)
+  const s = totalSec % 60
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
 function DailyScreen(): React.JSX.Element {
   const {
     dateKey,
+    level,
+    levelLocked,
+    timerEndsAt,
+    timedOut,
     guesses,
     status,
     cards,
@@ -76,6 +89,8 @@ function DailyScreen(): React.JSX.Element {
     bestStreak,
     streakMode,
     ensureToday,
+    setLevel,
+    expireTimer,
     setStreakMode,
     submitGuess,
     updateCard
@@ -88,17 +103,39 @@ function DailyScreen(): React.JSX.Element {
   const [focusCardId, setFocusCardId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [streakOpen, setStreakOpen] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     ensureToday()
   }, [ensureToday])
 
+  // Live 3:00 countdown on Master once the 1st guess locks the round.
+  useEffect(() => {
+    if (status !== 'playing' || !timerEndsAt) return undefined
+    const tick = (): void => {
+      const now = Date.now()
+      setNowMs(now)
+      if (now >= timerEndsAt) expireTimer()
+    }
+    tick()
+    const id = window.setInterval(tick, 250)
+    return () => window.clearInterval(id)
+  }, [status, timerEndsAt, expireTimer])
+
   const activeKey = dateKey || todayKey()
-  const target: WorldCity = useMemo(() => pickDailyTarget(activeKey), [activeKey])
+  const activeLevel = level ?? 'medium'
+  const cfg = LEVEL_CONFIG[activeLevel]
+  const canSwitchLevel = !levelLocked && guesses.length === 0 && status === 'playing'
+  const target: WorldCity = useMemo(
+    () => pickDailyTargetForLevel(activeKey, activeLevel),
+    [activeKey, activeLevel]
+  )
   const countryLabel = formatCountry(target.country)
   const { info } = usePlaceInfo(target.name, target.country, target.lat, target.lng)
 
-  const todayCard = cards.find((c) => c.dateKey === activeKey) ?? null
+  const todayCard =
+    cards.find((c) => c.dateKey === activeKey && cardLevelOf(c) === activeLevel && c.city === target.name) ?? null
   const hits: SearchHit[] = useMemo(() => (status === 'playing' ? searchCities(query, 6) : []), [query, status])
 
   // Enrich today's newly minted Special Card with Wikipedia photo, native name, and fact once fetched.
@@ -125,6 +162,10 @@ function DailyScreen(): React.JSX.Element {
         fact: info.extract
       })
     }
+    // Keep typing effortless after a missed guess.
+    if (useDaily.getState().status === 'playing') {
+      window.setTimeout(() => searchInputRef.current?.focus(), 0)
+    }
   }
 
   const pickSearchHit = (h: SearchHit): void => {
@@ -138,7 +179,11 @@ function DailyScreen(): React.JSX.Element {
   }
 
   const copyResult = (): void => {
-    const text = buildShareGrid(activeKey, guesses, status === 'won')
+    const text = buildShareGrid(activeKey, guesses, status === 'won', {
+      level: activeLevel,
+      maxGuesses: cfg.maxGuesses,
+      winKm: cfg.winKm
+    })
     void navigator.clipboard?.writeText(text).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2200)
@@ -157,10 +202,11 @@ function DailyScreen(): React.JSX.Element {
 
   const maskedFact = info?.extract
     ? maskClueText(info.extract, target.name, countryLabel)
-    : `${populationBand(target.population)} in the ${hemisphereLabel(target.lat, target.lng)} hemisphere.`
+    : `${populationBand(target.population)} in ${regionLabel(target.country, target.lat, target.lng)}.`
 
   const misses = status === 'won' ? guesses.length - 1 : guesses.length
-  const nextWinRarity = rarityMeta(chooseCardRarity(Math.min(MAX_GUESSES, guesses.length + 1)))
+  const nextWinRarityId = chooseCardRarity(Math.min(cfg.maxGuesses, guesses.length + 1), activeLevel)
+  const nextWinRarity = nextWinRarityId ? rarityMeta(nextWinRarityId) : null
 
   const lastGuess = guesses[guesses.length - 1] ?? null
   const lastBearing = lastGuess
@@ -168,7 +214,11 @@ function DailyScreen(): React.JSX.Element {
     : null
 
   const cardRarity = todayCard ? cardRarityOf(todayCard) : null
+  const cardLevel = todayCard ? LEVEL_CONFIG[cardLevelOf(todayCard)] : null
   const rMeta = cardRarity ? rarityMeta(cardRarity) : null
+  const remainingMs = timerEndsAt ? Math.max(0, timerEndsAt - nowMs) : null
+  const timerState =
+    remainingMs === null ? '' : remainingMs <= 20_000 ? 'is-danger' : remainingMs <= 60_000 ? 'is-warn' : ''
 
   return (
     <div className="daily">
@@ -243,12 +293,13 @@ function DailyScreen(): React.JSX.Element {
       {/* Keep Play Today mounted when switching tabs so the 3D globe never rebuilds. */}
       <div className="daily-play" hidden={tab !== 'play'}>
         {/* Interactive unlabeled puzzle globe + Live Compass Rose */}
-        <div className="daily-globe-pane">
+        <div className={status === 'playing' && timerState === 'is-danger' ? 'daily-globe-pane is-danger' : 'daily-globe-pane'}>
           <DailyGlobe
             guesses={guesses}
             target={target}
             status={status}
             visible={tab === 'play'}
+            winKm={cfg.winKm}
             onPickCity={handleGuess}
           />
           <DailyCompass bearing={lastBearing} arrow={lastGuess?.arrow ?? null} won={status === 'won'} />
@@ -259,16 +310,60 @@ function DailyScreen(): React.JSX.Element {
           </div>
         </div>
 
-          {/* Right HUD: city typer, guesses, opt-in hints, and rarity reward */}
+          {/* Right HUD: daily level picker (1/day), city typer, guesses, hints, and rarity reward */}
           <aside className="daily-panel">
+            {canSwitchLevel ? (
+              <section className="daily-levels-box" aria-label="Choose today's difficulty level">
+                <div className="daily-levels-head">
+                  <span className="daily-sec-label">Today&rsquo;s Level</span>
+                  <span className="daily-levels-note">1 per day · locks on 1st guess</span>
+                </div>
+                <div className="daily-levels">
+                  {LEVEL_ORDER.map((id) => {
+                    const lv = LEVEL_CONFIG[id]
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={id === activeLevel ? `daily-level-btn active is-${id}` : `daily-level-btn is-${id}`}
+                        onClick={() => setLevel(id)}
+                      >
+                        <span className="daily-level-icon">{lv.icon}</span>
+                        <span className="daily-level-name">{lv.label}</span>
+                        <span className="daily-level-sub">{lv.winKm} km</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="daily-level-meta">
+                  {LEVEL_POOLS[activeLevel].length} cities · {cfg.maxGuesses} guesses
+                  {cfg.timeLimitSeconds ? ` · ${formatCountdown(cfg.timeLimitSeconds * 1000)} timer` : ''} · Cards:{' '}
+                  <strong>{cfg.rewardSummary}</strong>
+                </p>
+              </section>
+            ) : (
+              <div className={`daily-level-lock is-${activeLevel}`}>
+                <span>
+                  {cfg.icon} {cfg.label} · {cfg.winKm} km
+                </span>
+                {remainingMs !== null && status === 'playing' ? (
+                  <span className={`daily-timer ${timerState}`} aria-live="off">
+                    ⏱️ {formatCountdown(remainingMs)}
+                  </span>
+                ) : (
+                  <span className="daily-level-lock-tag">{timedOut ? "Time's up" : 'Locked today'}</span>
+                )}
+              </div>
+            )}
+
             <div className="daily-slots">
-              <span>Guesses ({guesses.length}/{MAX_GUESSES})</span>
-              <div className="daily-dots" aria-label={`${guesses.length} of ${MAX_GUESSES} guesses used`}>
-                {Array.from({ length: MAX_GUESSES }, (_, i) => {
+              <span>Guesses ({guesses.length}/{cfg.maxGuesses})</span>
+              <div className="daily-dots" aria-label={`${guesses.length} of ${cfg.maxGuesses} guesses used`}>
+                {Array.from({ length: cfg.maxGuesses }, (_, i) => {
                   const g = guesses[i]
                   const cls = !g
                     ? 'daily-dot'
-                    : g.km <= WIN_KM
+                    : g.km <= cfg.winKm
                       ? 'daily-dot hit'
                       : g.km <= 1000
                         ? 'daily-dot warm'
@@ -282,6 +377,7 @@ function DailyScreen(): React.JSX.Element {
             {status === 'playing' && (
               <div className="daily-type-wrap">
                 <input
+                  ref={searchInputRef}
                   className="daily-type-input"
                   type="text"
                   placeholder="Type a city to guess (e.g. Tokyo)…"
@@ -319,24 +415,30 @@ function DailyScreen(): React.JSX.Element {
             {/* Automatic Progressive Hints (1 unlocked after every miss) + Live Reward Tier */}
             <section className="daily-clues">
               <div className="daily-clues-head">
-                <span className="daily-sec-label">Hints ({Math.min(4, misses)}/4)</span>
+                <span className="daily-sec-label">Hints ({Math.min(Math.max(0, cfg.maxGuesses - 1), misses)}/{Math.max(0, cfg.maxGuesses - 1)})</span>
                 {status === 'playing' && (
                   <span className="daily-next-tier">
-                    Win now: {nextWinRarity.icon} {nextWinRarity.label}
+                    {nextWinRarity ? `Win now: ${nextWinRarity.icon} ${nextWinRarity.label}` : 'Win now: 🔥 Streak only'}
                   </span>
                 )}
               </div>
 
               {misses === 0 && (
                 <div className="daily-ultra-banner">
-                  ⚡ Land on try #1 for <strong>Ultra Rare</strong>! A hint unlocks after every miss.
+                  {activeLevel === 'hard' ? (
+                    <>⚡ 1/3 <strong>Ultra Rare</strong> · 2/3 <strong>Platinum</strong> · 3/3 <strong>Streak only</strong> · 3:00 timer.</>
+                  ) : activeLevel === 'medium' ? (
+                    <>⚡ 1/4 <strong>Ultra Rare</strong> · 2/4 <strong>Platinum</strong> · 3–4/4 <strong>Streak only</strong>.</>
+                  ) : (
+                    <>🥇 1/4 <strong>Gold</strong> · 2–3/4 <strong>Silver</strong> · 4/4 <strong>Streak only</strong>.</>
+                  )}
                 </div>
               )}
 
               {misses >= 1 && (
                 <div className="daily-clue-item">
-                  <span>Hemisphere</span>
-                  <strong>{hemisphereLabel(target.lat, target.lng)}</strong>
+                  <span>Region</span>
+                  <strong>{regionLabel(target.country, target.lat, target.lng)}</strong>
                 </div>
               )}
               {misses >= 2 && (
@@ -351,12 +453,10 @@ function DailyScreen(): React.JSX.Element {
                   <p>{maskedFact}</p>
                 </div>
               )}
-              {misses >= 4 && (
+              {misses >= 3 && activeLevel !== 'hard' && (
                 <div className="daily-clue-item">
-                  <span>Country &amp; scale</span>
-                  <strong>
-                    {countryLabel} · {populationBand(target.population)}
-                  </strong>
+                  <span>Scale</span>
+                  <strong>{populationBand(target.population)}</strong>
                 </div>
               )}
             </section>
@@ -366,22 +466,25 @@ function DailyScreen(): React.JSX.Element {
               <section className="daily-guesses">
                 <div className="daily-sec-label">Your landings</div>
                 {guesses.map((g, i) => (
-                  <div key={`${g.name}-${i}`} className={g.km <= WIN_KM ? 'daily-guess-row hit' : 'daily-guess-row'}>
+                  <div key={`${g.name}-${i}`} className={g.km <= cfg.winKm ? 'daily-guess-row hit' : 'daily-guess-row'}>
                     <span className="daily-guess-name">
                       {i + 1}. {g.name}
                     </span>
                     <span className="daily-guess-dist">
-                      {g.km <= WIN_KM ? '🎯 Landed!' : `${Math.round(g.km).toLocaleString()} km ${g.arrow}`}
+                      {g.km <= cfg.winKm ? '🎯 Landed!' : `${Math.round(g.km).toLocaleString()} km ${g.arrow}`}
                     </span>
                   </div>
                 ))}
               </section>
             )}
 
-            {/* End-of-round Special Card Unlock or Reveal */}
-            {status === 'won' && todayCard && cardRarity && rMeta && (
+            {/* End-of-round Special Card Unlock, Streak-Only Win, or Reveal */}
+            {status === 'won' && todayCard && cardRarity && cardLevel && rMeta && (
               <section className={`daily-reward is-${cardRarity}`}>
                 <div className="daily-reward-badges">
+                  <span className={`level-pill level-${cardLevel.id}`}>
+                    {cardLevel.icon} {cardLevel.label}
+                  </span>
                   <span className={`rarity-pill rarity-${cardRarity}`}>
                     {rMeta.icon} {rMeta.label}
                   </span>
@@ -389,7 +492,7 @@ function DailyScreen(): React.JSX.Element {
                 </div>
                 <div className="daily-reward-title">Unlocked: {todayCard.city}</div>
                 <p className="daily-reward-sub">
-                  Saved in Special Cards Vault &amp; lit on Fog of War Earth.
+                  Saved in {cardLevel.label} Cards Vault &amp; lit on Fog of War Earth.
                 </p>
                 <div className="daily-reward-actions">
                   <button className="daily-btn-primary" onClick={() => openVaultCard(todayCard.id)}>
@@ -402,16 +505,45 @@ function DailyScreen(): React.JSX.Element {
               </section>
             )}
 
+            {status === 'won' && !todayCard && (
+              <section className="daily-reward">
+                <div className="daily-reward-badges">
+                  <span className={`level-pill level-${activeLevel}`}>
+                    {cfg.icon} {cfg.label}
+                  </span>
+                  <span className="daily-reward-badge">🔥 Streak Only</span>
+                </div>
+                <div className="daily-reward-title">Landed: {target.name}</div>
+                <p className="daily-reward-sub">
+                  Solved in {guesses.length}/{cfg.maxGuesses} — your streak grew to 🔥 {streak}, and {target.name} is lit on Fog of War Earth. Solve earlier for a card!
+                </p>
+                <div className="daily-reward-actions">
+                  <button className="daily-btn-primary" onClick={openOnWeatherGlobe}>
+                    🌍 View Weather
+                  </button>
+                  <button className="daily-btn-secondary" onClick={copyResult}>
+                    {copied ? '✓ Copied' : '📋 Share'}
+                  </button>
+                </div>
+              </section>
+            )}
+
             {status === 'lost' && (
               <section className="daily-reward">
-                <div className="daily-reward-badge">Today&rsquo;s city · No card earned</div>
+                <div className="daily-reward-badge">
+                  {timedOut ? "Time's up · No card earned" : "Today's city · No card earned"}
+                </div>
                 <div className="daily-reward-title">
                   {target.name}, {countryLabel}
                 </div>
                 <p className="daily-reward-sub">
-                  {streakMode === 'strict'
-                    ? 'Missed all 5 guesses — streak reset. Try again tomorrow!'
-                    : 'Missed all 5 guesses — no card today, streak rests softly.'}
+                  {timedOut
+                    ? streakMode === 'strict'
+                      ? 'The 3:00 timer ran out — streak reset. Try again tomorrow!'
+                      : 'The 3:00 timer ran out — no card today, streak rests softly.'
+                    : streakMode === 'strict'
+                      ? `Missed all ${cfg.maxGuesses} guesses — streak reset. Try again tomorrow!`
+                      : `Missed all ${cfg.maxGuesses} guesses — no card today, streak rests softly.`}
                 </p>
                 <div className="daily-reward-actions">
                   <button className="daily-btn-primary" onClick={openOnWeatherGlobe}>
