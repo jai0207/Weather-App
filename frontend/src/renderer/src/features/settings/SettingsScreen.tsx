@@ -78,6 +78,7 @@ function SettingsScreen(): React.JSX.Element {
     <div className="settings">
       <div className="settings-card">
         <h1 className="settings-title">Settings</h1>
+        <p className="settings-note">Sorami (空見) &mdash; sky-watching desktop console.</p>
 
         {/* Units: the chosen button is highlighted. */}
         <section className="settings-section">

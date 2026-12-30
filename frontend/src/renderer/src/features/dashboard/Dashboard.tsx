@@ -49,7 +49,7 @@ function Dashboard({ weather }: DashboardProps): React.JSX.Element {
 
       {/* LEFT: the big headline, the summary and the next hours (animates on day/city change). */}
       <section key={`${weather.location.name}-${selectedDayIndex}`} className="hero">
-        <span className="hero-tag">{name ? `Welcome, ${name}` : 'Weather Forecast'}</span>
+        <span className="hero-tag">{name ? `Sorami · Welcome, ${name}` : 'Sorami · Sky-watching'}</span>
         <h1 className="hero-title">{isToday ? weather.current.headline : day.headline}</h1>
         <p className="hero-summary">{isToday ? weather.current.summary : day.summary}</p>
         <UpdatedLabel isStale={weather.meta?.isStale} />

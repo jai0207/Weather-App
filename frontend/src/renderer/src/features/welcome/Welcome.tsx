@@ -76,7 +76,7 @@ function Welcome(): React.JSX.Element {
         {/* Step 1: the name. */}
         {step === 0 && (
           <div className="wl-step" key="s0">
-            <h1 className="wl-title">Welcome</h1>
+            <h1 className="wl-title">Welcome to Sorami</h1>
             <p className="wl-text">What should we call you?</p>
             <input
               className="wl-input"

@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     async with httpx.AsyncClient(
         timeout=timeout,
-        headers={"User-Agent": "WeatherWise/0.1"},
+        headers={"User-Agent": "Sorami/0.1"},
     ) as client:
         provider = app.state.provider_override or build_provider(
             settings, client, clock
@@ -50,7 +50,7 @@ def create_app(
     clock: Callable[[], dt.datetime] | None = None,
 ) -> FastAPI:
     """Build the app. `provider` and `clock` are overrides used by tests."""
-    app = FastAPI(title="WeatherWise API", lifespan=lifespan)
+    app = FastAPI(title="Sorami API", lifespan=lifespan)
     app.state.settings = settings or get_settings()
     app.state.provider_override = provider
     app.state.clock = clock

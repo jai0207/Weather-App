@@ -1,6 +1,7 @@
 import { useEffect } from 'react'                      // React hook
 import { useView, type View } from '../../state/view'  // which screen is showing + how to change it
 import { useSidebar } from '../../state/sidebar'       // open / rail / hidden state
+import SoramiMark from '../../components/SoramiMark'   // Sorami emblem
 import './shell.css'                                   // styles for the sidebar and the page frame
 
 // One button in the sidebar.
@@ -49,15 +50,24 @@ function Sidebar(): React.JSX.Element {
     <>
       {/* The sidebar itself. The mode becomes a CSS class that sets its width. */}
       <nav className={`sidebar sidebar--${mode}`} aria-label="Main navigation">
-        {/* Wide <-> narrow. */}
-        <button
-          className="side-btn side-toggle"
-          onClick={toggleWidth}
-          title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-          aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-        >
-          {isOpen ? '«' : '»'}
-        </button>
+        {/* Brand header + wide <-> narrow toggle. */}
+        <div className="side-header">
+          <div className="side-brand" title="Sorami · 空見">
+            <SoramiMark size={24} className="side-brand-mark" />
+            <div className="side-brand-text">
+              <span className="side-brand-name">Sorami</span>
+              <span className="side-brand-sub">空見</span>
+            </div>
+          </div>
+          <button
+            className="side-btn side-toggle"
+            onClick={toggleWidth}
+            title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          >
+            {isOpen ? '«' : '»'}
+          </button>
+        </div>
 
         {/* One button per screen; the current one gets the "active" class. */}
         {ITEMS.map((item) => (

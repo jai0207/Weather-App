@@ -152,7 +152,7 @@ function MiniWidget(): React.JSX.Element {
     const shown = whole(convertTemp(weather.current.temperature, from, units))
     const insight = microInsight(weather, from, units)
     body = (
-      <button className="widget-body" onClick={openApp} title="Open WeatherWise">
+      <button className="widget-body" onClick={openApp} title="Open Sorami">
         <span className="widget-icon">
           <ConditionIcon code={weather.current.condition.code} isDay={weather.current.condition.isDay} size={40} />
         </span>
@@ -177,7 +177,7 @@ function MiniWidget(): React.JSX.Element {
     <div className="widget" style={rootStyle}>
       <div className="widget-bar">
         <div className="widget-brand">
-          <span className="widget-title">WeatherWise</span>
+          <span className="widget-title">Sorami</span>
           <span className="widget-shortcut">Alt+W</span>
         </div>
         <div className="widget-actions">

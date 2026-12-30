@@ -1,6 +1,6 @@
-# weather-app
+# Sorami
 
-An Electron application with React and TypeScript
+An Electron desktop weather console built with React and TypeScript.
 
 ## Recommended IDE Setup
 

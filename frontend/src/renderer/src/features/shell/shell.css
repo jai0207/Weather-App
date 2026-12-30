@@ -64,9 +64,56 @@
 .side-label { display: none; white-space: nowrap; font-size: 14px; font-weight: 500; letter-spacing: 0.01em; }
 .sidebar--open .side-label { display: inline; }
 
+/* Top Sorami brand header + collapse toggle. */
+.side-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.sidebar--open .side-header {
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 0 4px 0 8px;
+}
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.side-brand-mark {
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 10px rgba(124, 196, 255, 0.42));
+}
+.side-brand-text {
+  display: none;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.sidebar--open .side-brand-text {
+  display: flex;
+}
+.side-brand-name {
+  font-family: var(--font-display, inherit);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffffff 30%, #a8d6ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.side-brand-sub {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(188, 218, 248, 0.62);
+}
+
 /* The « / » button at the top is a bit smaller and sits on the right when the sidebar is wide. */
-.side-toggle { font-size: 18px; opacity: 0.55; margin-bottom: 4px; }
-.sidebar--open .side-toggle { align-self: flex-end; justify-content: center; padding: 0; width: 42px; }
+.side-toggle { font-size: 18px; opacity: 0.55; }
+.sidebar--open .side-toggle { justify-content: center; padding: 0; width: 34px; min-width: 34px; height: 34px; }
 
 /* The "Widget" quick-launch button sits near the bottom above Hide. */
 .side-widget { margin-top: auto; opacity: 0.72; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WeatherResponse } from '../../api/types'
 import welcomeRainBg from '../../assets/welcome-rain.jpg'
 import ConditionIcon from '../../components/ConditionIcon'
+import SoramiMark from '../../components/SoramiMark'
 import type { SavedCity } from '../../state/locations'
 import type { Units } from '../../state/settings'
 import { convertSpeed, convertTemp, speedLabel, tempSymbol } from '../../utils/units'
@@ -9,7 +10,7 @@ import { oneDecimal, whole } from '../../utils/weatherView'
 import './splash.css'
 
 const FADE_MS = 450
-const BRAND = 'WeatherWise'
+const BRAND = 'Sorami'
 
 function timeGreeting(): string {
   const hour = new Date().getHours()
@@ -139,7 +140,7 @@ function Splash({
     : []
 
   return (
-    <div className={leaving ? 'sp sp-out' : 'sp'} role="dialog" aria-modal="true" aria-label="Welcome to WeatherWise">
+    <div className={leaving ? 'sp sp-out' : 'sp'} role="dialog" aria-modal="true" aria-label="Welcome to Sorami">
       {/* Moody raindrops-on-glass photography backdrop. */}
       <img className="sp-bg" src={welcomeRainBg} alt="" aria-hidden="true" />
       <div className="sp-scrim" aria-hidden="true" />
@@ -150,13 +151,19 @@ function Splash({
       {/* Left atmospheric hero area. */}
       <section className="sp-hero">
         <header className="sp-brand-row">
-          <span className="sp-brand">{BRAND}</span>
+          <div className="sp-brand-lockup">
+            <SoramiMark size={30} className="sp-brand-mark" />
+            <div className="sp-brand-copy">
+              <span className="sp-brand">{BRAND}</span>
+              <span className="sp-brand-sub">空見 &middot; Sky-watching</span>
+            </div>
+          </div>
           <span className="sp-greeting">{greetingText}</span>
         </header>
 
         {!ready || !weather ? (
           <div className="sp-loading">
-            <p className="sp-loading-title">Weather, but beautiful.</p>
+            <p className="sp-loading-title">{BRAND}</p>
             <div className="sp-bar">
               <span />
             </div>

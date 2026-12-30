@@ -236,20 +236,28 @@ function DailyScreen(): React.JSX.Element {
         </div>
       </header>
 
-      {tab === 'vault' ? (
+      {tab === 'vault' && (
         <CardVault key={focusCardId ?? 'all'} onPlayToday={() => setTab('play')} initialSelectedId={focusCardId} />
-      ) : (
-        <div className="daily-play">
-          {/* Interactive unlabeled puzzle globe + Live Compass Rose */}
-          <div className="daily-globe-pane">
-            <DailyGlobe guesses={guesses} target={target} status={status} onPickCity={handleGuess} />
-            <DailyCompass bearing={lastBearing} arrow={lastGuess?.arrow ?? null} won={status === 'won'} />
-            <div className="daily-globe-hint">
-              {status === 'playing'
-                ? 'Click the globe or type a city name to land'
-                : `Mystery city: ${target.name}, ${countryLabel}`}
-            </div>
+      )}
+
+      {/* Keep Play Today mounted when switching tabs so the 3D globe never rebuilds. */}
+      <div className="daily-play" hidden={tab !== 'play'}>
+        {/* Interactive unlabeled puzzle globe + Live Compass Rose */}
+        <div className="daily-globe-pane">
+          <DailyGlobe
+            guesses={guesses}
+            target={target}
+            status={status}
+            visible={tab === 'play'}
+            onPickCity={handleGuess}
+          />
+          <DailyCompass bearing={lastBearing} arrow={lastGuess?.arrow ?? null} won={status === 'won'} />
+          <div className="daily-globe-hint">
+            {status === 'playing'
+              ? 'Click the globe or type a city name to land'
+              : `Mystery city: ${target.name}, ${countryLabel}`}
           </div>
+        </div>
 
           {/* Right HUD: city typer, guesses, opt-in hints, and rarity reward */}
           <aside className="daily-panel">
@@ -415,9 +423,8 @@ function DailyScreen(): React.JSX.Element {
                 </div>
               </section>
             )}
-          </aside>
-        </div>
-      )}
+        </aside>
+      </div>
     </div>
   )
 }

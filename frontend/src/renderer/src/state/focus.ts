@@ -45,7 +45,7 @@ function syncSound(s: FocusState): void {
 // Shows a desktop notification (ignored if the system refuses).
 function notify(text: string): void {
   try {
-    new Notification('WeatherWise', { body: text })
+    new Notification('Sorami', { body: text })
   } catch {
     // no notifications available
   }

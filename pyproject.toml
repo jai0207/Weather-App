@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "weather-app"
 version = "0.1.0"
-description = "WeatherWise backend: a FastAPI service that serves weather data"
+description = "Sorami backend: a FastAPI service that serves weather data"
 requires-python = ">=3.11"
 dependencies = [
     # 0.165.1 crashes with opentelemetry-api 1.46 (fixed in 0.165.2).

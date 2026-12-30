@@ -84,17 +84,41 @@
 
 .sp-brand-row {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   animation: sp-fade-up 0.6s var(--ease-out, ease-out) both;
+}
+.sp-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-brand-mark {
+  filter: drop-shadow(0 0 14px rgba(124, 196, 255, 0.45));
+}
+.sp-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .sp-brand {
   font-family: var(--font-display, inherit);
-  font-size: 16px;
+  font-size: 28px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.94);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffffff 30%, #b7ddff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sp-brand-sub {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(188, 218, 248, 0.7);
 }
 .sp-greeting {
   font-size: 13px;

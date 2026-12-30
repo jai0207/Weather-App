@@ -87,16 +87,16 @@ function updateTooltip(): void {
   const name = f.phase === 'work' ? 'Focus' : 'Break'       // which part we are in
   const wx = weatherSummary ? ` · ${weatherSummary}` : ''
   if (f.status === 'running' && f.endAt !== null) {
-    tray?.setToolTip(`WeatherWise · ${name} ${formatMs(f.endAt - Date.now())}${wx}`) // live countdown
+    tray?.setToolTip(`Sorami · ${name} ${formatMs(f.endAt - Date.now())}${wx}`) // live countdown
     if (tooltipTimer === null) tooltipTimer = setInterval(updateTooltip, 1000)       // keep it fresh
     return
   }
   if (tooltipTimer !== null) clearInterval(tooltipTimer)    // not running: stop refreshing
   tooltipTimer = null
   if (f.status === 'paused') {
-    tray?.setToolTip(`WeatherWise · ${name} ${formatMs(f.remainingMs)} (paused)${wx}`)
+    tray?.setToolTip(`Sorami · ${name} ${formatMs(f.remainingMs)} (paused)${wx}`)
   } else {
-    tray?.setToolTip(weatherSummary ? `WeatherWise · ${weatherSummary}` : 'WeatherWise')
+    tray?.setToolTip(weatherSummary ? `Sorami · ${weatherSummary}` : 'Sorami')
   }
 }
 
@@ -202,7 +202,7 @@ function createTray(): void {
   updateTooltip()                                            // text shown on hover (also shows the timer)
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Show WeatherWise', click: showWindow },               // open the window
+      { label: 'Show Sorami', click: showWindow },               // open the window
       { label: 'Quick Peek Widget (Alt+W)', click: toggleQuickPeek }, // toggle the always-on-top window
       { type: 'separator' },
       { label: 'Quit', click: () => app.quit() }                      // really close the app
@@ -243,7 +243,7 @@ function createWindow(): void {
     event.preventDefault()                                   // stop the close
     mainWindow?.hide()                                       // just hide the window
     if (!settings.noticeShown && process.platform === 'win32') {
-      tray?.displayBalloon({ title: 'WeatherWise', content: 'Still running in the tray. Right-click the icon to quit.' })
+      tray?.displayBalloon({ title: 'Sorami', content: 'Still running in the tray. Right-click the icon to quit.' })
       settings.noticeShown = true                            // tell the user only once
       saveSettings()
     }
@@ -281,7 +281,7 @@ if (!app.requestSingleInstanceLock()) {
   // This method will be called when Electron has finished initialization and is ready to create browser windows.
   app.whenReady().then(() => {
     // Set app user model id for windows
-    electronApp.setAppUserModelId('com.electron')
+    electronApp.setAppUserModelId('com.sorami.app')
     loadSettings()                                           // read the saved tray and widget settings
 
     // Default open or close DevTools by F12 in development

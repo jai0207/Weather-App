@@ -1,14 +1,6 @@
-# Weather-App
+# Sorami
 
-A really cool weather app
-
-
-
-\# Weather App
-
-
-
-A weather application built as a hands-on software engineering project.
+A sky-watching (空見) desktop weather console.
 
 
 
