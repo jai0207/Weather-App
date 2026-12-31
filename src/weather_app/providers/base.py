@@ -38,6 +38,7 @@ class HourlyData:
     wind_speed: float
     weather_code: int
     is_day: bool
+    visibility: float = 10.0  # km
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +51,7 @@ class DailyData:
     sunrise: dt.datetime
     sunset: dt.datetime
     weather_code: int
+    uv_index_max: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

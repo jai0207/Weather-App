@@ -40,6 +40,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 max_entries=settings.cache_max_entries,
             ),
             clock=clock,
+            max_concurrency=settings.upstream_concurrency,
+            stale_max_age=settings.stale_max_age_seconds,
         )
         yield
 

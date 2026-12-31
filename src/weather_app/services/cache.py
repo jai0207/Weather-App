@@ -32,10 +32,18 @@ class TTLCache(Generic[K, V]):  # noqa: UP046 - keeps Python 3.11 compatibility
         stored_at, value = item
         return value if self._clock() - stored_at < self._ttl else None
 
-    def get_stale(self, key: K) -> V | None:
-        """Return the value even if it has expired."""
+    def get_stale(self, key: K, max_age: float | None = None) -> V | None:
+        """Return the value even if it has expired.
+
+        With `max_age`, values stored longer ago than that are not returned.
+        """
         item = self._items.get(key)
-        return item[1] if item is not None else None
+        if item is None:
+            return None
+        stored_at, value = item
+        if max_age is not None and self._clock() - stored_at >= max_age:
+            return None
+        return value
 
     def set(self, key: K, value: V) -> None:
         self._items.pop(key, None)  # re-inserting moves the key to the newest slot

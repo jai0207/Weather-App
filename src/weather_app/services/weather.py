@@ -6,8 +6,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
-from weather_app.services.descriptions import describe_current, describe_day
-
 from weather_app.errors import UpstreamError
 from weather_app.providers.base import Forecast, WeatherProvider
 from weather_app.schemas import (
@@ -24,6 +22,7 @@ from weather_app.schemas import (
 from weather_app.services import units as u
 from weather_app.services.cache import TTLCache
 from weather_app.services.conditions import condition_from_wmo
+from weather_app.services.descriptions import describe_current, describe_day
 
 DEFAULT_FORECAST_DAYS = 7
 HOURLY_COUNT = 48
@@ -59,10 +58,17 @@ class WeatherService:
         provider: WeatherProvider,
         cache: TTLCache[CacheKey, CachedForecast],
         clock: Callable[[], dt.datetime] | None = None,
+        *,
+        max_concurrency: int = 5,
+        stale_max_age: float | None = None,
     ) -> None:
         self._provider = provider
         self._cache = cache
         self._clock = clock or _utc_now
+        # Caps simultaneous provider calls, e.g. when a summary covers many cities.
+        self._semaphore = asyncio.Semaphore(max_concurrency)
+        # Expired entries older than this are never served stale (None = no limit).
+        self._stale_max_age = stale_max_age
 
     async def get_weather(
         self,
@@ -209,9 +215,10 @@ class WeatherService:
         if fresh is not None:
             return _Loaded(fresh.forecast, fresh.fetched_at, False)
         try:
-            forecast = await self._provider.fetch_forecast(lat, lon, days)
+            async with self._semaphore:
+                forecast = await self._provider.fetch_forecast(lat, lon, days)
         except UpstreamError:
-            stale = self._cache.get_stale(key)
+            stale = self._cache.get_stale(key, max_age=self._stale_max_age)
             if stale is not None:
                 return _Loaded(stale.forecast, stale.fetched_at, True)
             raise
