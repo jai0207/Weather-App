@@ -16,6 +16,7 @@
 }
 .sun-title + .sun-row { border-top: none; padding-top: 0; }
 
+.sun-label { display: inline-flex; align-items: center; gap: 6px; }
 /* Digits keep the same width, so the column lines up. */
 .sun-row span:last-child { font-variant-numeric: tabular-nums; font-weight: 500; opacity: 0.94; white-space: nowrap; }
 

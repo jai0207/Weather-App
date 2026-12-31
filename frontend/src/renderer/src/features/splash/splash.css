@@ -1,65 +1,70 @@
-/* Branded midnight-blue raindrop-on-glass opening welcome screen. */
+/* Flagship Sorami blue-hour cloud-horizon welcome portal. */
 .sp {
+  --sp-tint-a: rgba(124, 196, 255, 0.24);
+  --sp-tint-b: rgba(147, 197, 253, 0.14);
   position: fixed;
   inset: 0;
   z-index: 1000;
   overflow: hidden;
   display: flex;
-  align-items: stretch;
-  background: #070d1c;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 46px 28px 26px;
+  background: #060d1f;
   color: #f4f8ff;
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
 .sp-out {
   opacity: 0;
-  transform: scale(1.02);
+  transform: scale(1.03);
   pointer-events: none;
 }
 
-/* Full-bleed rain-on-window background photo graded cool slate to match the app. */
+/* Full-bleed aerial blue-hour sky above soft sunlit clouds. */
 .sp-bg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center bottom;
   transform: scale(1.03);
-  filter: grayscale(0.9) contrast(1.08) brightness(0.88);
-  animation: sp-drift 26s ease-in-out infinite alternate;
+  animation: sp-sky-drift 28s ease-in-out infinite alternate;
   pointer-events: none;
   user-select: none;
 }
-@keyframes sp-drift {
+@keyframes sp-sky-drift {
   from {
     transform: scale(1.03) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.07) translate3d(-1.2%, -0.8%, 0);
+    transform: scale(1.07) translate3d(0, -1.2%, 0);
   }
 }
 
-/* Midnight-blue color grade + vignette scrim so white typography pops cleanly. */
+/* Subtle live weather-reactive glow softly layered over the sky. */
+.sp-aurora {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 44% at 50% 34%, var(--sp-tint-a), transparent 72%),
+    radial-gradient(60% 45% at 72% 20%, var(--sp-tint-b), transparent 70%);
+  opacity: 0.42;
+}
+
+/* Light vignette for effortless text legibility without hiding the horizon glow. */
 .sp-scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(62% 72% at 78% 76%, rgba(124, 196, 255, 0.2), transparent 68%),
-    radial-gradient(75% 70% at 22% 18%, rgba(44, 108, 196, 0.28), transparent 64%),
-    linear-gradient(180deg, rgba(8, 18, 40, 0.56) 0%, rgba(10, 24, 52, 0.34) 44%, rgba(7, 13, 28, 0.78) 100%),
-    linear-gradient(90deg, rgba(7, 13, 28, 0.42) 0%, rgba(12, 28, 58, 0.26) 60%, rgba(10, 22, 46, 0.48) 100%);
-}
-.sp-scrim::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(145deg, #1b4b8f 0%, #0e2c5c 52%, #0a1b3a 100%);
-  mix-blend-mode: color;
-  opacity: 0.78;
+    linear-gradient(180deg, rgba(4, 10, 24, 0.46) 0%, rgba(5, 13, 30, 0.14) 48%, rgba(4, 10, 24, 0.48) 100%),
+    radial-gradient(90% 80% at 50% 45%, transparent 45%, rgba(3, 8, 20, 0.44) 100%);
 }
 
-/* Native frameless window drag region across the top bar (leaves buttons interactive). */
+/* Frameless window drag strip. */
 .sp-drag {
   position: absolute;
   top: 0;
@@ -70,77 +75,90 @@
   -webkit-app-region: drag;
 }
 
-/* Left atmospheric hero area. */
-.sp-hero {
+.sp-top {
   position: relative;
   z-index: 2;
-  flex: 1;
-  min-width: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 36px 48px 50px;
-}
-
-.sp-brand-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  justify-content: center;
   animation: sp-fade-up 0.6s var(--ease-out, ease-out) both;
 }
-.sp-brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+.sp-greeting {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(226, 238, 255, 0.88);
 }
-.sp-brand-mark {
-  filter: drop-shadow(0 0 14px rgba(124, 196, 255, 0.45));
-}
-.sp-brand-copy {
+
+/* Centerpiece stage floating over the calm twilight sky. */
+.sp-stage {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+  margin-bottom: 18px;
 }
+
 .sp-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: sp-fade-up 0.7s var(--ease-out, ease-out) 0.05s both;
+}
+.sp-mark-halo {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(124, 196, 255, 0.05));
+  border: 1px solid rgba(190, 224, 255, 0.28);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 18px 46px rgba(4, 12, 30, 0.45),
+    0 0 40px rgba(124, 196, 255, 0.22);
+}
+.sp-mark {
+  filter: drop-shadow(0 0 14px rgba(165, 214, 255, 0.55));
+}
+.sp-wordmark {
   font-family: var(--font-display, inherit);
-  font-size: 28px;
+  font-size: clamp(54px, 7.2vw, 76px);
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  background: linear-gradient(180deg, #ffffff 30%, #b7ddff 100%);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  background: linear-gradient(180deg, #ffffff 34%, #b5daff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 10px 30px rgba(4, 10, 24, 0.5));
 }
-.sp-brand-sub {
-  font-size: 11px;
+.sp-tagline {
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgba(188, 218, 248, 0.7);
-}
-.sp-greeting {
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: rgba(208, 226, 248, 0.72);
+  color: rgba(212, 232, 255, 0.78);
 }
 
-/* Loading state shown while the first weather request resolves. */
+/* Loading state. */
 .sp-loading {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 340px;
-  animation: sp-fade-up 0.5s var(--ease-out, ease-out) both;
-}
-.sp-loading-title {
-  font-family: var(--font-display, inherit);
-  font-size: clamp(28px, 3.4vw, 40px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: rgba(255, 255, 255, 0.94);
+  align-items: center;
+  gap: 11px;
+  animation: sp-fade-up 0.5s var(--ease-out, ease-out) 0.15s both;
 }
 .sp-bar {
   width: 210px;
@@ -154,8 +172,8 @@
   width: 42%;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #7cc4ff, transparent);
-  animation: sp-slide 1.3s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, #9bd0ff, transparent);
+  animation: sp-slide 1.25s ease-in-out infinite;
 }
 @keyframes sp-slide {
   from {
@@ -167,257 +185,224 @@
 }
 .sp-loading-text {
   font-size: 13px;
-  color: rgba(208, 226, 248, 0.68);
+  color: rgba(214, 232, 252, 0.72);
 }
 
-/* Bottom-left temperature + city + condition readout. */
-.sp-readout {
+/* Floating glass atmosphere capsule. */
+.sp-glass-card {
+  width: min(680px, 100%);
   display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 20px 26px;
-  animation: sp-fade-up 0.7s var(--ease-out, ease-out) 0.1s both;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 18px 28px;
+  border-radius: 26px;
+  background: linear-gradient(155deg, rgba(16, 32, 64, 0.48), rgba(8, 16, 36, 0.56));
+  border: 1px solid rgba(195, 226, 255, 0.22);
+  backdrop-filter: blur(28px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 24px 60px rgba(3, 8, 22, 0.46);
+  animation: sp-fade-up 0.7s var(--ease-out, ease-out) 0.12s both;
+}
+
+.sp-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 .sp-temp {
   font-family: var(--font-display, inherit);
-  font-size: clamp(68px, 8.2vw, 108px);
-  font-weight: 500;
-  line-height: 0.88;
+  font-size: 46px;
+  font-weight: 300;
+  line-height: 1;
   letter-spacing: -0.04em;
   color: #ffffff;
-  text-shadow: 0 8px 34px rgba(4, 10, 24, 0.55);
 }
-.sp-place-block {
+.sp-temp small {
+  font-size: 20px;
+  font-weight: 400;
+  opacity: 0.78;
+  vertical-align: top;
+  margin-left: 1px;
+}
+
+.sp-card-sep {
+  width: 1px;
+  height: 38px;
+  background: rgba(195, 226, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.sp-place {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-bottom: 6px;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
+  min-width: 0;
 }
 .sp-city {
   font-family: var(--font-display, inherit);
-  font-size: clamp(28px, 3.2vw, 42px);
+  font-size: 21px;
   font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
   color: #ffffff;
+  white-space: nowrap;
 }
 .sp-clock {
-  font-size: 13px;
-  font-weight: 400;
-  color: rgba(214, 230, 250, 0.8);
-}
-.sp-condition-block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding-bottom: 5px;
-}
-.sp-condition-label {
-  font-size: 12px;
-  font-weight: 400;
-  color: rgba(214, 230, 250, 0.8);
+  font-size: 12.5px;
+  color: rgba(214, 232, 252, 0.76);
   white-space: nowrap;
 }
 
-/* Right cool midnight-blue frosted-glass panel. */
-.sp-panel {
-  position: relative;
-  z-index: 3;
-  width: clamp(310px, 34vw, 420px);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 58px 36px 34px;
-  background: linear-gradient(180deg, rgba(16, 32, 62, 0.46) 0%, rgba(7, 13, 28, 0.66) 100%);
-  border-left: 1px solid rgba(155, 205, 255, 0.18);
-  backdrop-filter: blur(28px) saturate(124%);
-  box-shadow: -20px 0 60px rgba(3, 8, 22, 0.45);
-  overflow-y: auto;
-  animation: sp-panel-in 0.65s var(--ease-out, ease-out) both;
-}
-@keyframes sp-panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(18px);
-  }
-}
-
-.sp-panel-section {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.sp-section-title {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.94);
-}
-
-/* Saved cities list styled cleanly like the reference console. */
-.sp-cities {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  -webkit-app-region: no-drag;
-}
-.sp-city-btn {
-  width: 100%;
+.sp-mini-stats {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 7px 10px;
-  margin-left: -10px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: rgba(206, 224, 246, 0.64);
-  font: inherit;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.sp-mini-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.sp-mini-stats dt {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(190, 218, 248, 0.62);
+}
+.sp-mini-stats dd {
   font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.18s ease, background 0.18s ease;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.sp-city-btn:hover {
-  color: #ffffff;
-  background: rgba(124, 196, 255, 0.1);
+
+/* Quick-switch saved city pills. */
+.sp-cities {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+  animation: sp-fade-up 0.7s var(--ease-out, ease-out) 0.2s both;
 }
-.sp-city-btn.active {
-  color: #ffffff;
+.sp-city-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 16, 36, 0.36);
+  backdrop-filter: blur(12px);
+  color: rgba(220, 236, 255, 0.76);
+  font: inherit;
+  font-size: 12.5px;
   font-weight: 500;
-  background: rgba(124, 196, 255, 0.15);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s var(--ease-spring, ease);
 }
-.sp-city-dot {
+.sp-city-chip:hover {
+  background: rgba(124, 196, 255, 0.18);
+  border-color: rgba(165, 214, 255, 0.45);
+  color: #ffffff;
+}
+.sp-city-chip.active {
+  background: rgba(124, 196, 255, 0.22);
+  border-color: rgba(165, 214, 255, 0.58);
+  color: #ffffff;
+}
+.sp-chip-dot {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: var(--accent-sky, #7cc4ff);
-  box-shadow: 0 0 10px rgba(124, 196, 255, 0.85);
+  background: #8fd0ff;
+  box-shadow: 0 0 8px rgba(143, 208, 255, 0.9);
 }
 
-.sp-divider {
-  height: 1px;
-  width: 100%;
-  background: rgba(175, 215, 255, 0.16);
-  flex-shrink: 0;
-}
-
-/* Key-value weather readings. */
-.sp-details-section {
-  flex: 1;
-  justify-content: center;
-}
-.sp-details-loading {
-  font-size: 13px;
-  color: rgba(206, 224, 246, 0.58);
-}
-.sp-details {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-.sp-detail-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-}
-.sp-detail-row dt {
-  color: rgba(206, 224, 246, 0.66);
-}
-.sp-detail-row dd {
-  color: rgba(255, 255, 255, 0.95);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Bottom Enter App CTA area. */
-.sp-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* Primary action row. */
 .sp-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 2px;
   -webkit-app-region: no-drag;
+  animation: sp-fade-up 0.7s var(--ease-out, ease-out) 0.26s both;
 }
 .sp-enter {
-  flex: 1;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 22px;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  border-radius: 12px;
-  background: linear-gradient(135deg, #ffffff 0%, #d8ecff 100%);
+  gap: 10px;
+  padding: 13px 34px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffffff 0%, #d9eeff 100%);
   color: #071226;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(82, 162, 248, 0.32);
-  transition: transform 0.2s var(--ease-spring, ease), filter 0.18s ease, box-shadow 0.2s ease;
+  box-shadow: 0 14px 36px rgba(72, 154, 240, 0.36);
+  transition: transform 0.2s var(--ease-spring, ease), box-shadow 0.2s ease, filter 0.2s ease;
 }
-.sp-enter:hover:not(:disabled) {
-  filter: brightness(1.04);
-  transform: translateY(-1px);
-  box-shadow: 0 14px 34px rgba(112, 186, 255, 0.44);
+.sp-enter:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 44px rgba(112, 186, 255, 0.5);
+  filter: brightness(1.03);
 }
-.sp-enter:active:not(:disabled) {
-  transform: scale(0.98);
-}
-.sp-enter:disabled,
-.sp-setup:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.sp-enter:active {
+  transform: scale(0.97);
 }
 .sp-arrow {
   display: inline-block;
   transition: transform 0.2s var(--ease-out, ease-out);
 }
-.sp-enter:hover:not(:disabled) .sp-arrow {
+.sp-enter:hover .sp-arrow {
   transform: translateX(3px);
 }
 
 .sp-setup {
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.9);
+  padding: 13px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(205, 230, 255, 0.28);
+  background: rgba(10, 20, 42, 0.42);
+  backdrop-filter: blur(14px);
+  color: rgba(242, 248, 255, 0.92);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.2s var(--ease-spring, ease);
 }
-.sp-setup:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.42);
+.sp-setup:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.48);
 }
-.sp-setup:active:not(:disabled) {
-  transform: scale(0.98);
+.sp-setup:active {
+  transform: scale(0.97);
 }
 
-.sp-hint {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-align: center;
-  color: rgba(206, 224, 246, 0.48);
+.sp-bottom {
+  position: relative;
+  z-index: 2;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: rgba(220, 236, 255, 0.62);
+  text-shadow: 0 2px 12px rgba(4, 10, 24, 0.7);
 }
 
 @keyframes sp-fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -425,34 +410,34 @@
   }
 }
 
-/* Narrow windows stack cleanly instead of squeezing the temperature readout. */
-@media (max-width: 760px) {
-  .sp {
+@media (max-width: 720px) {
+  .sp-glass-card {
     flex-direction: column;
+    gap: 14px;
+    padding: 18px 22px;
   }
-  .sp-hero {
-    padding: 40px 24px 24px;
+  .sp-card-sep {
+    display: none;
   }
-  .sp-panel {
-    width: 100%;
-    max-height: 54%;
-    padding: 22px 24px 24px;
-    border-left: none;
-    border-top: 1px solid rgba(155, 205, 255, 0.18);
+  .sp-place {
+    align-items: center;
+    text-align: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sp-bg,
   .sp-bar span,
-  .sp-brand-row,
+  .sp-top,
+  .sp-brand,
   .sp-loading,
-  .sp-readout,
-  .sp-panel {
+  .sp-glass-card,
+  .sp-cities,
+  .sp-actions {
     animation: none;
   }
   .sp,
-  .sp-city-btn,
+  .sp-city-chip,
   .sp-enter,
   .sp-setup,
   .sp-arrow {

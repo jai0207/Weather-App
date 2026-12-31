@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CardsIcon, GlobeIcon, PlaneIcon } from '../../components/AppIcons'
 import { useDaily } from '../../state/daily'
 import { useFlight } from '../../state/flight'
 import { useLocations } from '../../state/locations'
@@ -150,7 +151,7 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
       {/* Empty deck */}
       {cards.length === 0 ? (
         <div className="vault-empty">
-          <div className="vault-empty-icon">🃏</div>
+          <div className="vault-empty-icon"><CardsIcon size={40} /></div>
           <h2>No Special Cards collected yet</h2>
           <p>
             Explorer (4): 1 Gold, 2–3 Silver · Navigator (4): 1 Ultra Rare, 2 Platinum · Master (3, 3:00 timer): 1 Ultra Rare, 2 Platinum. Later wins keep your streak only.
@@ -358,10 +359,10 @@ function CardVault({ onPlayToday, initialSelectedId = null }: CardVaultProps): R
 
                 <div className="vault-modal-actions">
                   <button className="daily-btn-secondary" onClick={() => inspectOnGlobe(selected)}>
-                    🌍 Open on Weather Globe
+                    <GlobeIcon size={14} /> Open on Weather Globe
                   </button>
                   <button className="daily-btn-primary" onClick={() => flyFromHome(selected)}>
-                    ✈️ Fly 3D Plane There
+                    <PlaneIcon size={14} /> Fly 3D Plane There
                   </button>
                 </div>
               </div>

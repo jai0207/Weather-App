@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { CardsIcon, GlobeIcon, ShareIcon, TargetIcon, TimerIcon } from '../../components/AppIcons'
 import { usePlaceInfo } from '../../hooks/usePlaceInfo'
 import { useDaily } from '../../state/daily'
 import { useLocations } from '../../state/locations'
@@ -234,13 +235,13 @@ function DailyScreen(): React.JSX.Element {
             className={tab === 'play' ? 'daily-tab active' : 'daily-tab'}
             onClick={() => setTab('play')}
           >
-            🎯 Play Today
+            <TargetIcon size={15} /> Play Today
           </button>
           <button
             className={tab === 'vault' ? 'daily-tab active' : 'daily-tab'}
             onClick={() => openVaultCard(null)}
           >
-            🃏 Special Cards <span className="daily-count">{cards.length}</span>
+            <CardsIcon size={15} /> Special Cards <span className="daily-count">{cards.length}</span>
           </button>
         </div>
 
@@ -348,7 +349,7 @@ function DailyScreen(): React.JSX.Element {
                 </span>
                 {remainingMs !== null && status === 'playing' ? (
                   <span className={`daily-timer ${timerState}`} aria-live="off">
-                    ⏱️ {formatCountdown(remainingMs)}
+                    <TimerIcon size={13} /> {formatCountdown(remainingMs)}
                   </span>
                 ) : (
                   <span className="daily-level-lock-tag">{timedOut ? "Time's up" : 'Locked today'}</span>
@@ -496,10 +497,10 @@ function DailyScreen(): React.JSX.Element {
                 </p>
                 <div className="daily-reward-actions">
                   <button className="daily-btn-primary" onClick={() => openVaultCard(todayCard.id)}>
-                    🃏 Open Card
+                    <CardsIcon size={14} /> Open Card
                   </button>
                   <button className="daily-btn-secondary" onClick={copyResult}>
-                    {copied ? '✓ Copied' : '📋 Share'}
+                    {copied ? '✓ Copied' : <><ShareIcon size={14} /> Share</>}
                   </button>
                 </div>
               </section>
@@ -519,10 +520,10 @@ function DailyScreen(): React.JSX.Element {
                 </p>
                 <div className="daily-reward-actions">
                   <button className="daily-btn-primary" onClick={openOnWeatherGlobe}>
-                    🌍 View Weather
+                    <GlobeIcon size={14} /> View Weather
                   </button>
                   <button className="daily-btn-secondary" onClick={copyResult}>
-                    {copied ? '✓ Copied' : '📋 Share'}
+                    {copied ? '✓ Copied' : <><ShareIcon size={14} /> Share</>}
                   </button>
                 </div>
               </section>
@@ -547,10 +548,10 @@ function DailyScreen(): React.JSX.Element {
                 </p>
                 <div className="daily-reward-actions">
                   <button className="daily-btn-primary" onClick={openOnWeatherGlobe}>
-                    🌍 View Weather
+                    <GlobeIcon size={14} /> View Weather
                   </button>
                   <button className="daily-btn-secondary" onClick={copyResult}>
-                    {copied ? '✓ Copied' : '📋 Share'}
+                    {copied ? '✓ Copied' : <><ShareIcon size={14} /> Share</>}
                   </button>
                 </div>
               </section>

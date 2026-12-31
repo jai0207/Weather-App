@@ -1,4 +1,5 @@
 import { useState } from 'react'                          // React hook
+import { BellIcon } from '../../components/AppIcons'      // crisp bell icon
 import type { WeatherAlert } from '../../api/types'       // the contract type for one alert
 
 // Turns "2026-12-07T22:00:00+05:30" into "Dec 7, 10 PM". We read the text directly,
@@ -28,7 +29,7 @@ function AlertsBell({ alerts }: AlertsBellProps): React.JSX.Element {
         onClick={() => setOpen((o) => !o)}                // click toggles the list
         aria-label="Weather alerts"
       >
-        🔔
+        <BellIcon size={18} />
         {/* The red count, only when there are alerts. */}
         {alerts.length > 0 && <span className="bell-badge">{alerts.length}</span>}
       </button>

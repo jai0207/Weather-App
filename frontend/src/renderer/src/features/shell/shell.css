@@ -1,143 +1,343 @@
-/* The whole app: sidebar on the left, the current screen filling the rest. */
-.shell { display: flex; height: 100%; background: #070d1c; }
+/* The whole app: floating glass sidebar on the left, active screen filling the rest. */
+.shell {
+  display: flex;
+  height: 100%;
+  background: #060b19;
+}
 
-/* The bar with the screen buttons. Its width animates between the three looks. */
+/* Outer animated width slot — keeps the slide buttery with zero layout jumps. */
 .sidebar {
-  box-sizing: border-box; width: 74px; flex-shrink: 0; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 0;
-  background: linear-gradient(180deg, rgba(11, 19, 38, 0.96) 0%, rgba(7, 12, 26, 0.98) 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 8px 0 32px rgba(0, 0, 0, 0.35);
-  z-index: 50;                                          /* stays above the screens */
-  -webkit-app-region: drag;                             /* empty sidebar background drags the frameless window */
-  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease;
-}
-
-/* Narrow: icons only. */
-.sidebar--rail { width: 74px; }
-
-/* Wide: icons with names. */
-.sidebar--open { width: 214px; align-items: stretch; padding: 18px 12px; }
-
-/* Hidden: no width at all. "visibility: hidden" (after the slide) also takes the buttons out of the Tab order. */
-.sidebar--hidden {
-  width: 0; padding: 18px 0; border-right: 0; box-shadow: none; visibility: hidden;
-  transition: width 0.2s ease, padding 0.2s ease, visibility 0s linear 0.2s;
-}
-
-/* One round-cornered button. */
-.side-btn {
   position: relative;
-  -webkit-app-region: no-drag;
-  box-sizing: border-box; height: 44px; min-width: 44px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  border: 1px solid transparent; border-radius: var(--radius-md); background: transparent;
-  color: #f0f6ff; font: inherit; font-size: 19px; cursor: pointer;
-  opacity: 0.65;
-  transition: opacity 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
-}
-.side-btn:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-.side-btn:active { transform: scale(0.97); }
-.side-btn.active {
-  opacity: 1;
-  background: linear-gradient(135deg, rgba(124, 196, 255, 0.24), rgba(255, 255, 255, 0.12));
-  border-color: rgba(145, 210, 255, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(4, 12, 30, 0.35);
+  z-index: 50;
+  box-sizing: border-box;
+  width: 68px;
+  height: calc(100% - 20px);
+  margin: 10px 0 10px 10px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 29, 58, 0.84) 0%,
+    rgba(9, 17, 36, 0.9) 52%,
+    rgba(7, 13, 28, 0.94) 100%
+  );
+  backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(175, 214, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(124, 196, 255, 0.08),
+    0 20px 46px rgba(2, 6, 18, 0.52);
+  -webkit-app-region: drag;
+  transition:
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s ease,
+    visibility 0s linear 0s;
 }
 
-/* Subtle glowing accent bar on the left of the active navigation item. */
-.side-btn.active::before {
+/* Subtle top-edge ambient sheen inside the floating glass dock. */
+.sidebar::before {
   content: '';
-  position: absolute; left: 4px; top: 10px; bottom: 10px; width: 3px;
-  border-radius: 999px; background: var(--accent-sky);
-  box-shadow: 0 0 10px rgba(124, 196, 255, 0.8);
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 120px;
+  pointer-events: none;
+  background: radial-gradient(85% 90% at 30% 0%, rgba(124, 196, 255, 0.16), transparent 72%);
 }
 
-/* In the wide sidebar the icon and the name sit side by side, aligned to the left. */
-.sidebar--open .side-btn { justify-content: flex-start; padding: 0 14px; }
+/* Narrow rail: icons stay locked at the exact same x-coordinate as open mode. */
+.sidebar--rail {
+  width: 68px;
+}
 
-/* The names only show in the wide sidebar. */
-.side-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.side-label { display: none; white-space: nowrap; font-size: 14px; font-weight: 500; letter-spacing: 0.01em; }
-.sidebar--open .side-label { display: inline; }
+/* Wide expanded glass dock. */
+.sidebar--open {
+  width: 228px;
+  border-color: rgba(180, 218, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 24px 58px rgba(2, 6, 18, 0.62);
+}
 
-/* Top Sorami brand header + collapse toggle. */
-.side-header {
+/* Hidden: gracefully drifts left and fades while collapsing layout width. */
+.sidebar--hidden {
+  width: 0;
+  margin-left: 0;
+  margin-right: 0;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 0;
+  transform: translateX(-20px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    visibility 0s linear 0.32s;
+}
+
+/* Fixed inner padding in ALL modes so icons never teleport horizontally. */
+.side-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  padding: 14px 10px;
+  gap: 10px;
 }
-.sidebar--open .side-header {
-  flex-direction: row;
-  justify-content: space-between;
-  padding: 0 4px 0 8px;
-}
+
+/* Sorami brand header row. */
 .side-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
+  height: 44px;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 .side-brand-mark {
   flex-shrink: 0;
-  filter: drop-shadow(0 0 10px rgba(124, 196, 255, 0.42));
+  filter: drop-shadow(0 0 12px rgba(124, 196, 255, 0.5));
 }
 .side-brand-text {
-  display: none;
-  flex-direction: column;
-  line-height: 1.05;
-}
-.sidebar--open .side-brand-text {
   display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+  gap: 1px;
 }
 .side-brand-name {
   font-family: var(--font-display, inherit);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  background: linear-gradient(180deg, #ffffff 30%, #a8d6ff 100%);
+  letter-spacing: 0.015em;
+  background: linear-gradient(180deg, #ffffff 30%, #add8ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .side-brand-sub {
-  font-size: 10px;
+  font-size: 9.5px;
+  font-weight: 500;
   letter-spacing: 0.14em;
   color: rgba(188, 218, 248, 0.62);
 }
 
-/* The « / » button at the top is a bit smaller and sits on the right when the sidebar is wide. */
-.side-toggle { font-size: 18px; opacity: 0.55; }
-.sidebar--open .side-toggle { justify-content: center; padding: 0; width: 34px; min-width: 34px; height: 34px; }
-
-/* The "Widget" quick-launch button sits near the bottom above Hide. */
-.side-widget { margin-top: auto; opacity: 0.72; }
-.side-widget:hover { color: var(--accent-sky); }
-
-/* The "Hide" button sits at the very bottom (pushes down if no Widget button). */
-.side-hide { margin-top: auto; opacity: 0.55; }
-.side-widget + .side-hide { margin-top: 0; }
-
-/* The small tab on the left edge while the sidebar is hidden (middle of the window, clear of the panels). */
-.side-reveal {
-  position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60;
-  width: 22px; height: 68px; border: 1px solid rgba(255, 255, 255, 0.2); border-left: 0;
-  border-radius: 0 14px 14px 0;
-  background: rgba(11, 19, 38, 0.9);
-  box-shadow: 6px 0 20px rgba(0, 0, 0, 0.4);
-  color: #fff; font-size: 16px; cursor: pointer; opacity: 0.65;
-  transition: width 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+.side-divider {
+  height: 1px;
+  width: 100%;
+  flex-shrink: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(195, 226, 255, 0.06),
+    rgba(195, 226, 255, 0.18),
+    rgba(195, 226, 255, 0.06)
+  );
 }
-.side-reveal:hover { width: 32px; opacity: 1; background: rgba(20, 36, 68, 0.95); }
+
+/* Main navigation stack + spring-gliding active glass indicator pill. */
+.side-nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.side-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 42px;
+  border-radius: 14px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(124, 196, 255, 0.24), rgba(185, 224, 255, 0.09));
+  border: 1px solid rgba(155, 214, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 8px 22px rgba(4, 12, 32, 0.42),
+    0 0 18px rgba(124, 196, 255, 0.16);
+  transform: translateY(calc(var(--active-idx, 0) * 48px));
+  transition: transform 0.36s cubic-bezier(0.32, 1.24, 0.46, 1);
+}
+.side-indicator::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: #8fd0ff;
+  box-shadow: 0 0 12px rgba(143, 208, 255, 0.95);
+}
+
+/* Navigation & utility button (fixed left-anchored icon slot). */
+.side-btn {
+  position: relative;
+  z-index: 1;
+  -webkit-app-region: no-drag;
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  flex-shrink: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: rgba(232, 242, 255, 0.66);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, transform 0.16s var(--ease-spring, ease);
+}
+.side-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.065);
+}
+.side-btn.active {
+  color: #ffffff;
+}
+.side-btn.active:hover {
+  background: transparent;
+}
+.side-btn:active {
+  transform: scale(0.97);
+}
+
+/* Icon slot stays locked at 48px wide across both rail and open modes. */
+.side-icon {
+  width: 46px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Labels fade & glide horizontally instead of popping via display: none. */
+.side-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-align: left;
+  padding-right: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sidebar--open .side-label {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.22s ease 0.07s,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+}
+
+.side-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.side-kbd {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(205, 228, 252, 0.68);
+}
+
+/* Smooth chevron rotation when toggling rail <-> open. */
+.side-chevron {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.side-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* Bottom utility group. */
+.side-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.side-util {
+  height: 38px;
+  color: rgba(214, 232, 252, 0.58);
+}
+.side-widget:hover {
+  color: var(--accent-sky);
+}
+
+/* Sleek floating glass handle on the left edge while hidden (slides in cleanly). */
+.side-reveal {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 60;
+  width: 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(175, 214, 255, 0.24);
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+  background: rgba(12, 24, 48, 0.88);
+  backdrop-filter: blur(18px);
+  box-shadow: 8px 0 28px rgba(2, 6, 18, 0.48);
+  color: rgba(235, 245, 255, 0.85);
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(-100%, -50%);
+  pointer-events: none;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    width 0.18s ease,
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.side-reveal.is-visible {
+  opacity: 0.78;
+  transform: translate(0, -50%);
+  pointer-events: auto;
+}
+.side-reveal.is-visible:hover {
+  width: 34px;
+  opacity: 1;
+  background: rgba(20, 40, 78, 0.94);
+  border-color: rgba(155, 214, 255, 0.45);
+}
 
 /* The area for the current screen. "relative" lets the loading chips sit on top of it. */
-.shell-main { position: relative; flex: 1; min-width: 0; }
+.shell-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
 
 /* Seamless top drag strip across every screen, stopping left of the Windows min/max/close overlay. */
 .shell-drag {
@@ -153,14 +353,27 @@
 /* The small "Updated 3 min ago" text under the summary. */
 .updated-label {
   align-self: flex-start;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 11.5px; letter-spacing: 0.02em; opacity: 0.85;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
 }
 
 /* People who turned animations off in Windows get an instant switch. */
 @media (prefers-reduced-motion: reduce) {
-  .sidebar, .sidebar--hidden, .side-reveal, .side-btn { transition: none; }
+  .sidebar,
+  .sidebar--hidden,
+  .side-indicator,
+  .side-label,
+  .side-chevron,
+  .side-reveal,
+  .side-btn {
+    transition: none;
+  }
 }

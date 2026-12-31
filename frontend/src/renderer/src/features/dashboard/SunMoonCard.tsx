@@ -1,4 +1,5 @@
 
+import { ClockIcon, SparklesIcon, SunriseIcon, SunsetIcon } from '../../components/AppIcons'
 import { clockTime, dayLength, moonPhase, sunInfo } from '../../utils/sunMoon' // the calculations
 import './sunMoon.css' // styles for this card
 
@@ -21,13 +22,22 @@ function SunMoonCard({ date, lat, lon, timezone }: SunMoonCardProps): React.JSX.
       {/* An ordinary day: four rows. */}
       {sun.kind === 'normal' && (
         <>
-          <div className="sun-row"><span>🌅 Sunrise</span><span>{clockTime(sun.sunrise, timezone)}</span></div>
-          <div className="sun-row"><span>🌇 Sunset</span><span>{clockTime(sun.sunset, timezone)}</span></div>
           <div className="sun-row">
-            <span>✨ Golden hour</span>
+            <span className="sun-label"><SunriseIcon size={14} /> Sunrise</span>
+            <span>{clockTime(sun.sunrise, timezone)}</span>
+          </div>
+          <div className="sun-row">
+            <span className="sun-label"><SunsetIcon size={14} /> Sunset</span>
+            <span>{clockTime(sun.sunset, timezone)}</span>
+          </div>
+          <div className="sun-row">
+            <span className="sun-label"><SparklesIcon size={14} /> Golden hour</span>
             <span>{sun.goldenStart ? clockTime(sun.goldenStart, timezone) : '–'}</span>
           </div>
-          <div className="sun-row"><span>⏳ Day length</span><span>{dayLength(sun.dayLengthMin)}</span></div>
+          <div className="sun-row">
+            <span className="sun-label"><ClockIcon size={14} /> Day length</span>
+            <span>{dayLength(sun.dayLengthMin)}</span>
+          </div>
         </>
       )}
 

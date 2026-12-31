@@ -1,6 +1,6 @@
-import { useEffect } from 'react'                      // React hook
-import { useView, type View } from '../../state/view'  // which screen is showing + how to change it
-import { useSidebar } from '../../state/sidebar'       // open / rail / hidden state
+import { useEffect } from 'react'
+import { useView, type View } from '../../state/view'
+import { useSidebar } from '../../state/sidebar'
 import {
   GlobeIcon,
   HomeIcon,
@@ -11,17 +11,15 @@ import {
   TimerIcon,
   WidgetIcon
 } from '../../components/AppIcons'
-import SoramiMark from '../../components/SoramiMark'   // Sorami emblem
-import './shell.css'                                   // styles for the sidebar and the page frame
+import SoramiMark from '../../components/SoramiMark'
+import './shell.css'
 
-// One button in the sidebar.
 interface NavItem {
-  id: View                                             // which screen the button opens
-  label: string                                        // text for the label, the tooltip and screen readers
+  id: View
+  label: string
   Icon: (props: { size?: number; className?: string }) => React.JSX.Element
 }
 
-// The buttons, from top to bottom.
 const ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: HomeIcon },
   { id: 'places', label: 'Places', Icon: PinIcon },
@@ -32,10 +30,47 @@ const ITEMS: NavItem[] = [
   { id: 'settings', label: 'Settings', Icon: SettingsIcon }
 ]
 
-function Sidebar(): React.JSX.Element {
-  const { view, setView } = useView() // the current screen and the action that changes it
+function ChevronIcon({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <svg
+      className={className}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  )
+}
 
-  // Read each piece of the sidebar state separately, so we only redraw when it changes.
+function HidePanelIcon(): React.JSX.Element {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+      <path d="m15 9-3 3 3 3" />
+    </svg>
+  )
+}
+
+function Sidebar(): React.JSX.Element {
+  const { view, setView } = useView()
   const mode = useSidebar((s) => s.mode)
   const toggleWidth = useSidebar((s) => s.toggleWidth)
   const toggleHidden = useSidebar((s) => s.toggleHidden)
@@ -45,94 +80,130 @@ function Sidebar(): React.JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault() // stop any default action of the key combination
+        e.preventDefault()
         toggleHidden()
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey) // remove the listener when the sidebar closes
+    return () => window.removeEventListener('keydown', onKey)
   }, [toggleHidden])
 
-  const isOpen = mode === 'open'       // wide, with names next to the icons
-  const isHidden = mode === 'hidden'   // fully tucked away
+  const isOpen = mode === 'open'
+  const isHidden = mode === 'hidden'
+  const activeIndex = Math.max(0, ITEMS.findIndex((item) => item.id === view))
 
   return (
     <>
-      {/* The sidebar itself. The mode becomes a CSS class that sets its width. */}
       <nav className={`sidebar sidebar--${mode}`} aria-label="Main navigation">
-        {/* Brand header + wide <-> narrow toggle. */}
-        <div className="side-header">
+        <div className="side-inner">
+          {/* Sorami brand lockup — emblem stays pinned while the wordmark glides out. */}
           <div className="side-brand" title="Sorami · 空見">
-            <SoramiMark size={24} className="side-brand-mark" />
-            <div className="side-brand-text">
+            <span className="side-icon">
+              <SoramiMark size={26} className="side-brand-mark" />
+            </span>
+            <div className="side-label side-brand-text">
               <span className="side-brand-name">Sorami</span>
-              <span className="side-brand-sub">空見</span>
+              <span className="side-brand-sub">空見 · SKY CONSOLE</span>
             </div>
           </div>
-          <button
-            className="side-btn side-toggle"
-            onClick={toggleWidth}
-            title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-          >
-            {isOpen ? '«' : '»'}
-          </button>
-        </div>
 
-        {/* One button per screen; the current one gets the "active" class. */}
-        {ITEMS.map((item) => {
-          const Icon = item.Icon
-          return (
+          <div className="side-divider" aria-hidden="true" />
+
+          {/* Main navigation items with a single spring-gliding active glass pill. */}
+          <div
+            className="side-nav"
+            style={{ '--active-idx': activeIndex } as React.CSSProperties}
+          >
+            <span className="side-indicator" aria-hidden="true" />
+            {ITEMS.map((item) => {
+              const Icon = item.Icon
+              const isActive = item.id === view
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={isActive ? 'side-btn active' : 'side-btn'}
+                  onClick={() => setView(item.id)}
+                  title={isOpen ? undefined : item.label}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span className="side-icon">
+                    <Icon size={18} />
+                  </span>
+                  <span className="side-label">{item.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Bottom utility group: expand/collapse, mini widget, and hide. */}
+          <div className="side-footer">
+            <div className="side-divider" aria-hidden="true" />
+
             <button
-              key={item.id}
-              className={item.id === view ? 'side-btn active' : 'side-btn'}
-              onClick={() => setView(item.id)}               // clicking opens that screen
-              title={isOpen ? undefined : item.label}        // tooltip only when the name is not already visible
-              aria-label={item.label}                        // name for screen readers
+              type="button"
+              className="side-btn side-util"
+              onClick={toggleWidth}
+              title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+              aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
             >
               <span className="side-icon">
-                <Icon size={18} />
+                <ChevronIcon className={isOpen ? 'side-chevron is-open' : 'side-chevron'} />
               </span>
-              <span className="side-label">{item.label}</span>
+              <span className="side-label">Collapse</span>
             </button>
-          )
-        })}
 
-        {/* Pop out the always-on-top mini desk widget (Electron only). */}
-        {typeof window.api?.openWidget === 'function' && (
-          <button
-            className="side-btn side-widget"
-            onClick={() => void window.api.openWidget()}
-            title="Mini widget (Alt+W)"
-            aria-label="Open mini widget"
-          >
-            <span className="side-icon">
-              <WidgetIcon size={18} />
-            </span>
-            <span className="side-label">Widget</span>
-          </button>
-        )}
+            {typeof window.api?.openWidget === 'function' && (
+              <button
+                type="button"
+                className="side-btn side-util side-widget"
+                onClick={() => void window.api.openWidget()}
+                title="Mini widget (Alt+W)"
+                aria-label="Open mini widget"
+              >
+                <span className="side-icon">
+                  <WidgetIcon size={17} />
+                </span>
+                <span className="side-label side-label-row">
+                  <span>Widget</span>
+                  <kbd className="side-kbd">Alt+W</kbd>
+                </span>
+              </button>
+            )}
 
-        {/* Tuck the whole sidebar away. */}
-        <button
-          className="side-btn side-hide"
-          onClick={toggleHidden}
-          title="Hide sidebar (Ctrl+B)"
-          aria-label="Hide sidebar"
-        >
-          <span className="side-icon">‹</span>
-          <span className="side-label">Hide</span>
-        </button>
+            <button
+              type="button"
+              className="side-btn side-util"
+              onClick={toggleHidden}
+              title="Hide sidebar (Ctrl+B)"
+              aria-label="Hide sidebar"
+            >
+              <span className="side-icon">
+                <HidePanelIcon />
+              </span>
+              <span className="side-label side-label-row">
+                <span>Hide</span>
+                <kbd className="side-kbd">^B</kbd>
+              </span>
+            </button>
+          </div>
+        </div>
       </nav>
 
-      {/* A small tab on the left edge that brings the sidebar back while it is hidden. */}
-      {isHidden && (
-        <button className="side-reveal" onClick={show} title="Show sidebar (Ctrl+B)" aria-label="Show sidebar">
-          ›
-        </button>
-      )}
+      {/* Sleek floating edge handle to slide the sidebar back in when hidden. */}
+      <button
+        type="button"
+        className={isHidden ? 'side-reveal is-visible' : 'side-reveal'}
+        onClick={show}
+        title="Show sidebar (Ctrl+B)"
+        aria-label="Show sidebar"
+        tabIndex={isHidden ? 0 : -1}
+      >
+        <ChevronIcon className="side-reveal-icon" />
+      </button>
     </>
   )
 }
 
-export default Sidebar // lets App.tsx import it
+export default Sidebar

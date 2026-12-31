@@ -3,17 +3,17 @@ interface IconProps {
   className?: string
 }
 
-const baseProps = (size: number, className?: string) => ({
+const baseProps = (size: number, className?: string): React.SVGProps<SVGSVGElement> => ({
   width: size,
   height: size,
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
   strokeWidth: 1.75,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
   className,
-  'aria-hidden': true as const
+  'aria-hidden': true
 })
 
 export function HomeIcon({ size = 18, className }: IconProps): React.JSX.Element {
@@ -127,6 +127,90 @@ export function AlertIcon({ size = 14, className }: IconProps): React.JSX.Elemen
       <path d="M12 3.5 21 19.5H3L12 3.5Z" />
       <path d="M12 9.5v4.5" />
       <circle cx="12" cy="16.8" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function BellIcon({ size = 18, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M6 10a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5Z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </svg>
+  )
+}
+
+export function HeadphonesIcon({ size = 15, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+      <rect x="3" y="13" width="4" height="6" rx="1.5" />
+      <rect x="17" y="13" width="4" height="6" rx="1.5" />
+    </svg>
+  )
+}
+
+export function SunriseIcon({ size = 14, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M12 3v3M5.6 7.6 7.7 9.7M18.4 7.6l-2.1 2.1M3 16h18" />
+      <path d="M7.5 16a4.5 4.5 0 0 1 9 0" />
+      <path d="M9 20h6" />
+    </svg>
+  )
+}
+
+export function SunsetIcon({ size = 14, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M12 9V5M9.5 7.5 12 10l2.5-2.5M3 16h18" />
+      <path d="M7.5 16a4.5 4.5 0 0 1 9 0" />
+      <path d="M9 20h6" />
+    </svg>
+  )
+}
+
+export function SparklesIcon({ size = 14, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M12 3.5 13.7 9l5.3 1.7-5.3 1.7L12 17.8l-1.7-5.4L5 10.7 10.3 9 12 3.5Z" />
+      <path d="M19 4v3M20.5 5.5h-3" />
+    </svg>
+  )
+}
+
+export function ClockIcon({ size = 14, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  )
+}
+
+export function CardsIcon({ size = 15, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <rect x="6" y="4" width="13" height="16" rx="2.2" />
+      <path d="M4 7.5v11A2.5 2.5 0 0 0 6.5 21H15" />
+    </svg>
+  )
+}
+
+export function ShareIcon({ size = 14, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M12 15V4" />
+      <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+      <path d="M5 14.5v3.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5" />
+    </svg>
+  )
+}
+
+export function PlaneIcon({ size = 14, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2Z" />
     </svg>
   )
 }

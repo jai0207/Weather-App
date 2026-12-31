@@ -4,17 +4,15 @@
   background: #070d1c;
   color: #fff; transition: opacity 0.45s ease;
 }
-/* Raindrop backdrop graded to midnight blue to match the welcome screen and app. */
+/* Blue-hour cloud-horizon backdrop matching the welcome screen and app. */
 .wl::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: url('../../assets/welcome-rain.jpg') center / cover no-repeat;
-  filter: grayscale(0.9) contrast(1.06) brightness(0.8);
+  background: url('../../assets/welcome-sky.jpg') center bottom / cover no-repeat;
 }
 .wl::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(85% 75% at 74% 74%, rgba(124, 196, 255, 0.2), transparent 64%),
-    linear-gradient(155deg, rgba(16, 44, 92, 0.72) 0%, rgba(8, 16, 36, 0.84) 100%);
+    linear-gradient(180deg, rgba(4, 10, 24, 0.45) 0%, rgba(5, 13, 30, 0.25) 50%, rgba(4, 10, 24, 0.56) 100%);
 }
 .wl-out { opacity: 0; pointer-events: none; }
 

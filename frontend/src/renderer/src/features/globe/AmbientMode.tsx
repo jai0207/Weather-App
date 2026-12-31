@@ -1,3 +1,4 @@
+import { HeadphonesIcon, SparklesIcon, SunriseIcon } from '../../components/AppIcons'
 import { useEffect, useState } from 'react'               // React hooks
 import type { ConditionCode } from '../../api/types'      // weather codes
 import { useAmbient } from '../../state/ambient'          // is ambient open? is the tour running?
@@ -75,7 +76,7 @@ function AmbientMode({ code }: { code: ConditionCode }): React.JSX.Element {
   if (!on) {
     return (
       <button className="ambient-start" onClick={() => setOn(true)}>
-        🎧 Ambient
+        <HeadphonesIcon size={15} /> Ambient
       </button>
     )
   }
@@ -97,14 +98,16 @@ function AmbientMode({ code }: { code: ConditionCode }): React.JSX.Element {
         <div className="ambient-city">
           {dawn ? 'Chasing Sunrise (6 AM)' : name}
         </div>
-        <div className="ambient-lit">✨ {litCount} {litCount === 1 ? 'city' : 'cities'} lit</div>
+        <div className="ambient-lit">
+          <SparklesIcon size={13} /> {litCount} {litCount === 1 ? 'city' : 'cities'} lit
+        </div>
         {!url && <div>Missing {SOUND[code]}.mp3</div>}
       </div>
 
       {/* Bottom-right control strip: Dawn Chaser, World Tour, and Exit */}
       <div className="ambient-controls">
         <button className={dawn ? 'ambient-ctrl active' : 'ambient-ctrl'} onClick={() => setDawn(!dawn)}>
-          {dawn ? '■ Stop dawn' : '🌅 Dawn Chaser'}
+          {dawn ? '■ Stop dawn' : <><SunriseIcon size={14} /> Dawn Chaser</>}
         </button>
         <button className={touring ? 'ambient-ctrl active' : 'ambient-ctrl'} onClick={() => setTouring(!touring)}>
           {touring ? '■ Stop tour' : '▶ Tour'}
